@@ -10,6 +10,7 @@ const { searchPublished } = require('../lib/search');
 const { todayIdea, ideaForDate } = require('../data/kindnessIdeas');
 const { validateAddPlaceForm } = require('../lib/validate');
 const { uniqueSlug } = require('../lib/slug');
+const sd = require('../lib/structuredData');
 
 const router = express.Router();
 
@@ -28,6 +29,7 @@ function defaultPreview(db, limit = 6) {
 /* ------------------------------- Home ------------------------------- */
 router.get('/', (req, res) => {
   const db = req.app.locals.db;
+  const preview = defaultPreview(db);
   res.render('home', {
     meta: {
       title: `${config.SITE_NAME} - find places and groups where kindness happens near you`,
@@ -38,8 +40,12 @@ router.get('/', (req, res) => {
       robots: 'index,follow',
       og: null,
     },
+    structuredData: [
+      sd.breadcrumbsForPath('/', config.SITE_ORIGIN),
+      sd.itemList({ name: 'Places near Melbourne', origin: config.SITE_ORIGIN, items: preview }),
+    ],
     idea: todayIdea(),
-    preview: defaultPreview(db),
+    preview,
     types: TYPES,
   });
 });
@@ -59,6 +65,14 @@ router.get('/help', (req, res) => {
       robots: 'index,follow',
       og: null,
     },
+    structuredData: [
+      sd.breadcrumbsForPath('/help', config.SITE_ORIGIN),
+      sd.itemList({
+        name: type ? `${typeLabel(type)} near you` : 'Places and groups where kindness happens',
+        origin: config.SITE_ORIGIN,
+        items: rows,
+      }),
+    ],
     types: TYPES,
     activeType: type,
     results: rows,
@@ -89,6 +103,14 @@ router.get('/near', (req, res) => {
       robots: 'index,follow',
       og: null,
     },
+    structuredData: [
+      sd.breadcrumbsForPath('/near', config.SITE_ORIGIN),
+      sd.itemList({
+        name: type ? `${typeLabel(type)} near you` : 'Places near you',
+        origin: config.SITE_ORIGIN,
+        items: results,
+      }),
+    ],
     types: TYPES,
     activeType: type,
     results,
@@ -116,6 +138,7 @@ router.get('/place/:slug', (req, res, next) => {
   }
 
   const enriched = dbApi.isEnriched(listing);
+  const placeUrl = `${config.SITE_ORIGIN}/place/${listing.slug}`;
 
   res.render('place', {
     meta: {
@@ -131,11 +154,19 @@ router.get('/place/:slug', (req, res, next) => {
         type: 'place',
       },
     },
+    structuredData: [
+      sd.breadcrumb([
+        { name: 'Home', url: `${config.SITE_ORIGIN}/` },
+        { name: 'Near me', url: `${config.SITE_ORIGIN}/near` },
+        { name: listing.name, url: placeUrl },
+      ]),
+      sd.place(listing, { origin: config.SITE_ORIGIN }),
+    ],
     listing,
     typeLabel: typeLabel(listing.type),
     distance,
     enriched,
-    shareUrl: `${config.SITE_ORIGIN}/place/${listing.slug}`,
+    shareUrl: placeUrl,
     hasMap: Number.isFinite(listing.lat) && Number.isFinite(listing.lng),
     useMap: true,
     useShare: true,
@@ -221,6 +252,7 @@ router.post('/add', (req, res) => {
 /* --------------------------- Global impact --------------------------- */
 router.get('/impact', (req, res) => {
   const db = req.app.locals.db;
+  const idea = ideaForDate();
   res.render('impact', {
     meta: {
       title: `Global impact - ${config.SITE_NAME}`,
@@ -228,9 +260,19 @@ router.get('/impact', (req, res) => {
       robots: 'index,follow',
       og: null,
     },
+    structuredData: [
+      sd.breadcrumbsForPath('/impact', config.SITE_ORIGIN),
+      sd.article({
+        headline: "Today's one small kindness",
+        description: idea.text,
+        datePublished: idea.date,
+        url: `${config.SITE_ORIGIN}/impact`,
+        origin: config.SITE_ORIGIN,
+      }),
+    ],
     total: dbApi.getKindnessTotal(db),
     note: config.KINDNESS_COUNTER_NOTE,
-    idea: ideaForDate(),
+    idea,
     useCounter: true,
   });
 });
@@ -244,6 +286,42 @@ router.get('/about', (req, res) => {
       robots: 'index,follow',
       og: null,
     },
+    structuredData: [
+      sd.breadcrumbsForPath('/about', config.SITE_ORIGIN),
+      sd.faqPage([
+        {
+          question: 'What is KindnessNearMe?',
+          answer:
+            'KindnessNearMe is a free, mobile-first directory and map. It helps people find real ' +
+            'places and groups nearby where kindness already happens, and it encourages small ' +
+            'everyday acts. It is a directory and a map, not a social network that matches strangers.',
+        },
+        {
+          question: 'Is KindnessNearMe a charity?',
+          answer: config.CHARITY_LINE + ' It does not take donations. There is a small support ' +
+            'link in the footer to help cover hosting, which is a tip for upkeep, not a charity donation.',
+        },
+        {
+          question: 'Is it free to use?',
+          answer: 'Yes. KindnessNearMe is free to use. There is no account system and no payment.',
+        },
+        {
+          question: 'Where does the data come from?',
+          answer:
+            'Listings come from open data (for example OpenStreetMap and official registers) and ' +
+            'from people who add places through the site. Each listing shows its source, licence ' +
+            'and credit line on its own page. We do not invent listings, opening hours, phone ' +
+            'numbers, websites or photos.',
+        },
+        {
+          question: 'How do I add a place?',
+          answer:
+            'Use the Add a place or group form. No account is needed. Please add real places only, ' +
+            'and please do not add anything you have not checked. Every new submission is saved as ' +
+            'pending and checked by a moderator before it appears publicly.',
+        },
+      ]),
+    ],
   });
 });
 

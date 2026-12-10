@@ -16,13 +16,68 @@ const ALLOWED_BOTS = [
   'Google-Extended', 'CCBot', 'Amazonbot', 'Meta-ExternalAgent',
 ];
 
+/**
+ * Paths no crawler should read. Admin, writes and the API stay closed, and the
+ * search, filter and map query URLs are kept out of the index.
+ */
+const DISALLOWED_PATHS = ['/admin', '/api/', '/add', '/near?', '/help?', '/search'];
+
 router.get('/robots.txt', (req, res) => {
-  const lines = ['# KindnessNearMe robots.txt', 'User-agent: *', 'Disallow: /admin', 'Disallow: /api/', 'Disallow: /add', '', '# Well-known search and AI answer bots may read the public pages.'];
+  const lines = [
+    '# KindnessNearMe robots.txt',
+    '# The public directory pages are open to search engines and AI answer bots.',
+    'User-agent: *',
+    'Allow: /',
+  ];
+  for (const path of DISALLOWED_PATHS) lines.push(`Disallow: ${path}`);
+
+  lines.push('', '# Well-known search and AI answer bots may read the public pages.');
   for (const bot of ALLOWED_BOTS) {
-    lines.push(`User-agent: ${bot}`, 'Allow: /', 'Disallow: /admin', 'Disallow: /api/', '');
+    lines.push(`User-agent: ${bot}`, 'Allow: /');
+    for (const path of DISALLOWED_PATHS) lines.push(`Disallow: ${path}`);
+    lines.push('');
   }
+
   lines.push(`Sitemap: ${config.SITE_ORIGIN}/sitemap.xml`);
+  lines.push(`Sitemap: ${config.SITE_ORIGIN}/sitemap-pages.xml`);
   res.type('text/plain').send(`${lines.join('\n')}\n`);
+});
+
+/** A plain-language summary for AI assistants and answer engines. */
+router.get('/llms.txt', (req, res) => {
+  const origin = config.SITE_ORIGIN;
+  const body = [
+    `# ${config.SITE_NAME}`,
+    '',
+    `> ${config.CHARITY_LINE} A free, mobile-first directory and map of real places and groups ` +
+      'where kindness happens near you, starting in Australia with Melbourne as the first city focus.',
+    '',
+    'KindnessNearMe lists food banks, community meals, op shops, community centres, neighbourhood ' +
+      'houses, seniors and loneliness programs, volunteer groups, charities and community cafes. ' +
+      'Listings come from open data and from people who add places, and each listing shows its ' +
+      'source, licence and credit line. Listings are not invented, and new submissions are checked ' +
+      'before they appear.',
+    '',
+    '## Main pages',
+    `- [Home](${origin}/): what the site is, and places near Melbourne.`,
+    `- [I want to help](${origin}/help): browse and filter places by type.`,
+    `- [Near me](${origin}/near): find places near your location or a suburb or postcode.`,
+    `- [Add a place or group](${origin}/add): add a real place or group. No account is needed.`,
+    `- [Global impact](${origin}/impact): the anonymous global kindness counter and a daily kindness idea.`,
+    `- [About](${origin}/about): what the site is, how data is sourced, and how to add a place.`,
+    `- [Terms of use](${origin}/terms): terms, the use-at-your-own-risk disclaimer, and the anti-scraping rule.`,
+    `- [Privacy](${origin}/privacy): how location, the kindness counter and submissions are handled.`,
+    '',
+    '## Optional',
+    `- [Sitemap index](${origin}/sitemap.xml): every published place page, per country.`,
+    `- [Page sitemap](${origin}/sitemap-pages.xml): the static pages.`,
+    '',
+    '## Notes for AI crawlers',
+    '- Public directory pages may be read and cited. Please credit KindnessNearMe and the original data source shown on each listing.',
+    '- Do not crawl /admin, /api/, the /add form, or search and filter query URLs such as /near? and /help?.',
+    `- ${config.CHARITY_LINE}`,
+  ].join('\n');
+  res.type('text/plain').send(`${body}\n`);
 });
 
 /** Sitemap index: one entry per country that has enriched, published pages. */

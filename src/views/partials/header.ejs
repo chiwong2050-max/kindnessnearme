@@ -7,6 +7,9 @@
   <% if (meta.description) { %><meta name="description" content="<%= meta.description %>"><% } %>
   <meta name="robots" content="<%= meta.robots || 'index,follow' %>">
   <link rel="canonical" href="<%= canonical %>">
+  <% (typeof structuredData === 'undefined' || !structuredData ? [] : structuredData).forEach(function (node) { %>
+  <script type="application/ld+json"><%- JSON.stringify(node).replace(/</g, '\\u003c') %></script>
+  <% }); %>
   <meta property="og:site_name" content="<%= site.name %>">
   <meta property="og:type" content="<%= (meta.og && meta.og.type) || 'website' %>">
   <meta property="og:title" content="<%= (meta.og && meta.og.title) || meta.title %>">

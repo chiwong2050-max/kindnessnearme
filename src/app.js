@@ -4,6 +4,7 @@ const path = require('path');
 const express = require('express');
 
 const config = require('./config');
+const structuredData = require('./lib/structuredData');
 const { openDatabase } = require('./db');
 const { seedSamples } = require('./lib/seed');
 const { cookieMiddleware } = require('./lib/cookies');
@@ -76,6 +77,8 @@ function createApp(options = {}) {
     res.locals.query = req.query;
     res.locals.canonical = `${config.SITE_ORIGIN}${req.path}`;
     res.locals.meta = { title: config.SITE_NAME, description: '', robots: 'index,follow', og: null };
+    // Every page gets a BreadcrumbList; routes may replace this with a richer set.
+    res.locals.structuredData = [structuredData.breadcrumbsForPath(req.path, config.SITE_ORIGIN)];
     res.locals.flash = null;
     next();
   });
