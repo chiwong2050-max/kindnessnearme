@@ -1,0 +1,77 @@
+<%- include('partials/header') %>
+
+<article class="wrap section place-page"
+         data-share-url="<%= shareUrl %>"
+         data-share-title="<%= listing.name %> - KindnessNearMe">
+  <p class="breadcrumb"><a href="/near">Near me</a> &rsaquo; <a href="/help?type=<%= listing.type %>"><%= typeLabel %></a></p>
+
+  <h1><%= listing.name %></h1>
+  <p class="place-type-line">
+    <span class="pill"><%= typeLabel %></span>
+    <% if (distance) { %><span class="pill pill-quiet"><%= distance %> away</span><% } %>
+  </p>
+
+  <% if (listing.photo_url) { %>
+    <figure class="place-photo">
+      <img src="<%= listing.photo_url %>" alt="<%= listing.name %>" loading="lazy" width="640" height="420">
+      <% if (listing.photo_credit) { %><figcaption><%= listing.photo_credit %></figcaption><% } %>
+    </figure>
+  <% } %>
+
+  <% if (listing.description) { %>
+    <p class="place-description"><%= listing.description %></p>
+  <% } %>
+
+  <dl class="facts">
+    <% if (listing.address || listing.suburb || listing.state || listing.postcode) { %>
+      <dt>Address</dt>
+      <dd><%= [listing.address, listing.suburb, listing.state, listing.postcode, listing.country].filter(Boolean).join(', ') %></dd>
+    <% } %>
+    <% if (listing.opening_hours) { %><dt>Opening hours</dt><dd><%= listing.opening_hours %></dd><% } %>
+    <% if (listing.phone) { %><dt>Phone</dt><dd><a href="tel:<%= listing.phone.replace(/[^0-9+]/g, '') %>"><%= listing.phone %></a></dd><% } %>
+    <% if (listing.website) { %><dt>Website</dt><dd><a href="<%= listing.website %>" target="_blank" rel="noopener noreferrer nofollow"><%= listing.website %></a></dd><% } %>
+    <% if (listing.last_updated) { %><dt>Last updated</dt><dd><%= listing.last_updated %></dd><% } %>
+  </dl>
+
+  <% if (listing.source || listing.licence || listing.credit) { %>
+    <section class="data-credit">
+      <h2>Where this information came from</h2>
+      <ul>
+        <% if (listing.source) { %><li>Source: <%= listing.source %><% if (listing.source_url) { %> (<a href="<%= listing.source_url %>" target="_blank" rel="noopener noreferrer nofollow">link</a>)<% } %></li><% } %>
+        <% if (listing.licence) { %><li>Licence: <%= listing.licence %></li><% } %>
+        <% if (listing.credit) { %><li><%= listing.credit %></li><% } %>
+      </ul>
+    </section>
+  <% } %>
+
+  <% if (!enriched) { %>
+    <p class="muted">We do not have much detail for this place yet, so this page is not offered to search engines. If you know more, please <a href="/add">add what you know</a>.</p>
+  <% } %>
+
+  <% if (hasMap) { %>
+    <div id="map" class="map"
+         data-default-lat="<%= listing.lat %>"
+         data-default-lng="<%= listing.lng %>"
+         data-marker-lat="<%= listing.lat %>"
+         data-marker-lng="<%= listing.lng %>"
+         data-marker-title="<%= listing.name %>"></div>
+  <% } %>
+
+  <section class="share" aria-labelledby="share-heading">
+    <h2 id="share-heading">Share this place</h2>
+    <div class="share-buttons">
+      <button class="btn btn-primary" type="button" data-share="native">Share</button>
+      <button class="btn btn-outline" type="button" data-share="copy">Copy link</button>
+      <a class="btn btn-outline" data-share="whatsapp" target="_blank" rel="noopener noreferrer" href="#">WhatsApp</a>
+      <a class="btn btn-outline" data-share="facebook" target="_blank" rel="noopener noreferrer" href="#">Facebook</a>
+      <a class="btn btn-outline" data-share="x" target="_blank" rel="noopener noreferrer" href="#">X</a>
+    </div>
+    <p class="share-status muted" id="share-status" role="status" aria-live="polite"></p>
+  </section>
+
+  <p class="near-back">
+    <a class="btn btn-accent" href="/near">Near me: find places close to you</a>
+  </p>
+</article>
+
+<%- include('partials/footer') %>

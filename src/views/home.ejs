@@ -1,0 +1,71 @@
+<%- include('partials/header') %>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>Find kindness near you</h1>
+    <p class="lede">
+      KindnessNearMe helps you find real places and groups nearby where kindness already happens,
+      and it nudges us all towards small everyday acts. It is a directory and a map.
+      It is not a social network, and it does not match strangers with each other.
+    </p>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="/help">I want to help</a>
+      <a class="btn btn-accent" href="/near">Near me</a>
+      <a class="btn btn-outline" href="/add">Add a place or group</a>
+      <a class="btn btn-outline" href="/impact">Global impact</a>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section">
+  <div class="callout">
+    <p><%= site.charityLine %></p>
+  </div>
+</section>
+
+<section class="wrap section">
+  <h2>One small kindness today</h2>
+  <div class="idea-card">
+    <p class="idea-text"><%= idea %></p>
+    <p class="muted">Today&rsquo;s idea is the same for everyone, and it changes each day (Melbourne time).</p>
+    <a class="btn btn-small" href="/impact">Tell us you did something kind</a>
+  </div>
+</section>
+
+<section class="wrap section">
+  <div class="section-head">
+    <h2>Places near Melbourne</h2>
+    <a class="link-more" href="/near">See all near me &rsaquo;</a>
+  </div>
+  <% if (preview.length === 0) { %>
+    <div class="empty">
+      <p>There are no published places to show yet.</p>
+      <p><a class="btn btn-primary" href="/add">Add a real place or group</a></p>
+    </div>
+  <% } else { %>
+    <ul class="place-list">
+      <% preview.forEach(function (place) { %>
+        <li class="place-card">
+          <a href="/place/<%= place.slug %>">
+            <span class="place-name"><%= place.name %></span>
+            <span class="place-meta"><%= place.suburb ? place.suburb + ', ' : '' %><%= place.country %></span>
+            <% if (place.distance_text) { %><span class="place-distance"><%= place.distance_text %> away</span><% } %>
+          </a>
+        </li>
+      <% }); %>
+    </ul>
+    <p class="muted">Distances are measured from central Melbourne until you use Near me.</p>
+  <% } %>
+</section>
+
+<section class="wrap section">
+  <h2>What you can find</h2>
+  <ul class="type-grid">
+    <% types.forEach(function (type) { %>
+      <li><a href="/help?type=<%= type.value %>"><%= type.label %></a></li>
+    <% }); %>
+  </ul>
+</section>
+
+<%- include('partials/footer') %>

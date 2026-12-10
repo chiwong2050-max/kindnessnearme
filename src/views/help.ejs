@@ -1,0 +1,22 @@
+<%- include('partials/header') %>
+
+<section class="wrap section">
+  <h1>I want to help</h1>
+  <p class="lede">
+    Browse places and groups where kindness already happens. Start in Australia, with Melbourne as
+    the first city focus. Every listing records its country so more places can be added later.
+  </p>
+
+  <nav class="filters" aria-label="Filter by type">
+    <a class="chip <%= activeType === '' ? 'chip-active' : '' %>" href="/help">All</a>
+    <% types.forEach(function (type) { %>
+      <a class="chip <%= activeType === type.value ? 'chip-active' : '' %>" href="/help?type=<%= type.value %>"><%= type.label %></a>
+    <% }); %>
+  </nav>
+
+  <p class="muted"><%= total %> place<%= total === 1 ? '' : 's' %> shown.</p>
+
+  <%- include('partials/place-list', { results: results, origin: null, typeLabel: typeLabel }) %>
+</section>
+
+<%- include('partials/footer') %>

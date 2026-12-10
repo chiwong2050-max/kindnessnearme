@@ -1,0 +1,46 @@
+<%- include('../partials/header') %>
+
+<section class="wrap section">
+  <div class="section-head">
+    <h1>Admin</h1>
+    <form method="post" action="/admin/logout"><button class="btn btn-small" type="submit">Sign out</button></form>
+  </div>
+
+  <% if (flash) { %><div class="callout callout-good"><%= flash %></div><% } %>
+
+  <ul class="stat-row">
+    <li><strong><%= counts.pending || 0 %></strong><span>pending</span></li>
+    <li><strong><%= counts.published || 0 %></strong><span>published</span></li>
+    <li><strong><%= counts.rejected || 0 %></strong><span>rejected</span></li>
+    <li><strong><%= totalKindness.toLocaleString('en-AU') %></strong><span>kindness taps</span></li>
+  </ul>
+
+  <p><a class="btn btn-outline" href="/admin/import">Import listings</a></p>
+
+  <h2>Pending submissions</h2>
+  <% if (pending.length === 0) { %>
+    <p class="muted">Nothing is waiting for review.</p>
+  <% } else { %>
+    <table class="admin-table">
+      <thead>
+        <tr><th>Name</th><th>Type</th><th>Where</th><th>Added</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        <% pending.forEach(function (row) { %>
+          <tr>
+            <td><a href="/admin/listings/<%= row.id %>"><%= row.name %></a></td>
+            <td><%= typeLabel(row.type) %></td>
+            <td><%= [row.suburb, row.state, row.country].filter(Boolean).join(', ') %></td>
+            <td><%= (row.created_at || '').slice(0, 10) %></td>
+            <td class="admin-actions">
+              <form method="post" action="/admin/listings/<%= row.id %>/approve"><button class="btn btn-small btn-primary" type="submit">Approve</button></form>
+              <form method="post" action="/admin/listings/<%= row.id %>/reject"><button class="btn btn-small" type="submit">Reject</button></form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

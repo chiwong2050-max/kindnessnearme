@@ -1,0 +1,23 @@
+<% if (!results || results.length === 0) { %>
+  <div class="empty">
+    <p>No places here yet.</p>
+    <p class="muted">Empty is a normal start for a young directory. If you know a real place or group, please add it.</p>
+    <p><a class="btn btn-primary" href="/add">Add a place or group</a></p>
+  </div>
+<% } else { %>
+  <ul class="place-list">
+    <% results.forEach(function (place) { %>
+      <li class="place-card">
+        <a href="/place/<%= place.slug %><% if (place.distance_text && origin) { %>?lat=<%= origin.lat %>&amp;lng=<%= origin.lng %><% } %>">
+          <span class="place-name"><%= place.name %></span>
+          <span class="place-type"><%= typeLabel(place.type) %></span>
+          <span class="place-meta">
+            <%= [place.address, place.suburb, place.state, place.postcode].filter(Boolean).join(', ') || (place.country || '') %>
+          </span>
+          <% if (place.distance_text) { %><span class="place-distance"><%= place.distance_text %> away</span><% } %>
+          <% if (place.opening_hours) { %><span class="place-hours"><%= place.opening_hours %></span><% } %>
+        </a>
+      </li>
+    <% }); %>
+  </ul>
+<% } %>

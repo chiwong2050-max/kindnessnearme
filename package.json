@@ -1,0 +1,26 @@
+{
+  "name": "kindnessnearme",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KindnessNearMe - a free community directory of nearby places and groups where kindness already happens.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node --test",
+    "import": "node scripts/import.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.2.0",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "multer": "^2.0.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}

@@ -1,0 +1,35 @@
+<%- include('partials/header') %>
+
+<section class="wrap section narrow">
+  <h1>Global impact</h1>
+  <p class="lede">
+    A shared, anonymous celebration of small acts of kindness. When you have done something kind,
+    tap the button. No account is needed, and nobody can see who tapped.
+  </p>
+
+  <div class="counter-card">
+    <p class="counter-total" id="kindness-total"><%= total.toLocaleString('en-AU') %></p>
+    <p class="counter-label">acts of kindness counted so far</p>
+    <button class="btn btn-primary btn-large" id="kindness-tap" type="button">I did something kind</button>
+    <p class="counter-status muted" id="kindness-status" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="callout">
+    <p><%= note %></p>
+  </div>
+
+  <p class="muted">
+    We only store the running total and simple rate-limit data so the number cannot be easily
+    inflated. We do not ask for a name and we do not show who tapped.
+  </p>
+
+  <h2>Today&rsquo;s one small kindness</h2>
+  <div class="idea-card">
+    <p class="idea-text"><%= idea.text %></p>
+    <p class="muted">Idea for <%= idea.date %> (Melbourne time).</p>
+  </div>
+
+  <p><a class="btn btn-outline" href="/near">Find somewhere nearby to help</a></p>
+</section>
+
+<%- include('partials/footer') %>

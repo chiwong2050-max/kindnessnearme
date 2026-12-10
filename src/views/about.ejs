@@ -1,0 +1,69 @@
+<%- include('partials/header') %>
+
+<section class="wrap section narrow">
+  <h1>About KindnessNearMe</h1>
+
+  <p class="lede">
+    KindnessNearMe is a free, mobile-first directory and map. It helps people find real places and
+    groups nearby where kindness already happens, and it encourages small everyday acts.
+    It is a directory and a map, not a social network that matches strangers.
+  </p>
+
+  <div class="callout">
+    <p><%= site.charityLine %></p>
+  </div>
+
+  <h2>What the site is</h2>
+  <ul>
+    <li>A public directory of places and groups such as food banks, community meals, op shops, community centres, neighbourhood houses, seniors&rsquo; and loneliness programs, volunteer groups, charities and community cafes.</li>
+    <li>A map with a <a href="/near">Near me</a> button that sorts places by distance.</li>
+    <li>A place for a simple, anonymous <a href="/impact">global kindness counter</a> and one small kindness idea each day.</li>
+  </ul>
+
+  <h2>What the site is not</h2>
+  <ul>
+    <li>It is not a registered charity and it does not take donations.</li>
+    <li>It does not match strangers with each other.</li>
+    <li>It has no home visits, no lifts, no personal-care requests, and no chat between strangers.</li>
+    <li>It is not medical advice or legal advice.</li>
+  </ul>
+
+  <h2>It is free to use</h2>
+  <p>
+    KindnessNearMe is free to use. There is no account system and no payment.
+    If you would like to help cover the running costs of the site, there is a small
+    <a href="<%= site.supportUrl %>" target="_blank" rel="noopener noreferrer">&#9749; Support us</a> link
+    in the footer. That is a tip for hosting and upkeep, not a charity donation, and it does not buy
+    any influence over the directory.
+  </p>
+
+  <h2>How data is sourced</h2>
+  <p>
+    Listings come from open data (for example OpenStreetMap and official registers) and from people
+    who add places through the site. Each listing shows its source, licence and credit line on its own
+    page. We do not invent listings, opening hours, phone numbers, websites or photos. If we do not
+    know a detail, we leave it off the page.
+  </p>
+  <p>
+    Every new submission is saved with the status &ldquo;pending&rdquo; and is checked by a moderator
+    before it appears publicly.
+  </p>
+
+  <h2>How to add a place</h2>
+  <p>
+    Use the <a href="/add">Add a place or group</a> form. No account is needed. Please add real places only,
+    and please do not add anything you have not checked.
+  </p>
+
+  <h2>Children and families</h2>
+  <p>
+    The site is written to be family-friendly. It does not include adult, dating, gambling or graphic
+    content, and it does not suggest anything unsafe, such as visiting a stranger&rsquo;s home or
+    giving a stranger a lift.
+  </p>
+
+  <h2>Disclaimer</h2>
+  <p><%= site.disclaimer %></p>
+</section>
+
+<%- include('partials/footer') %>

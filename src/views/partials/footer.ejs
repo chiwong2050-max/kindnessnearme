@@ -1,0 +1,39 @@
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p class="footer-charity"><%= site.charityLine %></p>
+      <p class="footer-disclaimer">
+        <strong>Please note:</strong> Information on KindnessNearMe comes from open data and from
+        people who add places. It may be out of date or wrong, so please check with the place before
+        you rely on it. This site is not medical advice or legal advice. Use at your own risk.
+        <a href="/terms">Read the full Terms</a>.
+      </p>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="/about">About</a>
+        <a href="/terms">Terms</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/add">Add a place</a>
+        <a href="/near">Near me</a>
+      </nav>
+      <p class="footer-support">
+        <a class="support-link" href="<%= site.supportUrl %>" target="_blank" rel="noopener noreferrer">&#9749; Support us</a>
+      </p>
+      <p class="footer-fine">
+        Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>,
+        available under the Open Database Licence.
+      </p>
+    </div>
+  </footer>
+
+  <script src="/static/js/app.js" defer></script>
+  <% if (locals.useMap) { %>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="/static/js/map.js" defer></script>
+  <% } %>
+  <% if (locals.useNear) { %><script src="/static/js/near.js" defer></script><% } %>
+  <% if (locals.useShare) { %><script src="/static/js/share.js" defer></script><% } %>
+  <% if (locals.useCounter) { %><script src="/static/js/counter.js" defer></script><% } %>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<%- include('partials/header') %>
+
+<section class="wrap section">
+  <h1>Near me</h1>
+  <p class="lede">
+    Share your location to sort places by distance, or type a suburb, city or postcode instead.
+    Your location is only used in your browser to sort results. We do not store it.
+  </p>
+
+  <div class="near-controls">
+    <button class="btn btn-primary" id="near-geolocate" type="button">Use my location</button>
+    <form class="near-search" method="get" action="/near" role="search">
+      <label class="sr-only" for="near-q">Suburb, city or postcode</label>
+      <input id="near-q" name="q" type="search" value="<%= q %>" placeholder="Suburb, city or postcode" autocomplete="postal-code">
+      <button class="btn btn-outline" type="submit">Search</button>
+    </form>
+  </div>
+  <p class="near-status muted" id="near-status" role="status" aria-live="polite"></p>
+
+  <div id="map" class="map"
+       data-default-lat="<%= defaultCenter.lat %>"
+       data-default-lng="<%= defaultCenter.lng %>"
+       data-center-lat="<%= origin ? origin.lat : '' %>"
+       data-center-lng="<%= origin ? origin.lng : '' %>">
+  </div>
+
+  <h2 id="near-results-heading">Places</h2>
+  <div id="near-results">
+    <%- include('partials/place-list', { results: results, origin: origin, typeLabel: typeLabel }) %>
+  </div>
+</section>
+
+<script id="near-data" type="application/json"><%- JSON.stringify(results.map(function (p) { return { slug: p.slug, name: p.name, lat: p.lat, lng: p.lng, type: p.type, distance_text: p.distance_text || null }; })) %></script>
+
+<%- include('partials/footer') %>

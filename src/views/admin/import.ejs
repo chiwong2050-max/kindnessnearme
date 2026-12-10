@@ -1,0 +1,64 @@
+<%- include('../partials/header') %>
+
+<section class="wrap section">
+  <h1>Import listings</h1>
+  <p class="muted"><a href="/admin">&larr; back to admin</a></p>
+
+  <% if (error) { %><div class="callout callout-bad" role="alert"><%= error %></div><% } %>
+
+  <form method="post" action="/admin/import" enctype="multipart/form-data" class="form">
+    <div class="field">
+      <label for="file">CSV or JSON file</label>
+      <input id="file" name="file" type="file" accept=".csv,.json,text/csv,application/json">
+    </div>
+    <div class="field">
+      <label for="text">Or paste CSV / JSON here</label>
+      <textarea id="text" name="text" rows="8" placeholder="name,type,address,suburb,state,country,..."></textarea>
+    </div>
+    <div class="field">
+      <label for="format">Format</label>
+      <select id="format" name="format">
+        <option value="csv">CSV</option>
+        <option value="json">JSON</option>
+      </select>
+    </div>
+    <div class="field checkbox">
+      <label><input type="checkbox" name="dry_run" value="1" checked> Dry run (preview only, save nothing)</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Run import</button>
+    <p class="hint">
+      Imports never delete rows and never change a row that is marked claimed. Matching is by
+      source + source_id, then by a close match on name + country + coordinates.
+    </p>
+  </form>
+
+  <% if (report) { %>
+    <h2><%= report.dryRun ? 'Dry run result' : 'Import result' %></h2>
+    <ul class="stat-row">
+      <li><strong><%= report.total %></strong><span>rows read</span></li>
+      <li><strong><%= report.created %></strong><span>created</span></li>
+      <li><strong><%= report.updated %></strong><span>updated</span></li>
+      <li><strong><%= report.unchanged %></strong><span>unchanged</span></li>
+      <li><strong><%= report.skipped %></strong><span>skipped</span></li>
+    </ul>
+
+    <% if (report.createdPreview.length) { %>
+      <h3>Created</h3>
+      <ul class="muted"><% report.createdPreview.forEach(function (item) { %><li><%= item.name %> &middot; <%= item.status %> &middot; <%= item.slug %></li><% }); %></ul>
+    <% } %>
+    <% if (report.updatedPreview.length) { %>
+      <h3>Updated</h3>
+      <ul class="muted"><% report.updatedPreview.forEach(function (item) { %><li>#<%= item.id %> <%= item.name %> (matched by <%= item.matched %>)</li><% }); %></ul>
+    <% } %>
+    <% if (report.skippedRows.length) { %>
+      <h3>Skipped rows</h3>
+      <ul class="muted"><% report.skippedRows.forEach(function (item) { %><li>Row <%= item.row %><%= item.name ? ': ' + item.name : '' %> &mdash; <%= item.reason %></li><% }); %></ul>
+    <% } %>
+    <% if (report.errors.length) { %>
+      <h3>Errors</h3>
+      <ul class="muted"><% report.errors.forEach(function (item) { %><li>Row <%= item.row %> &mdash; <%= item.message %></li><% }); %></ul>
+    <% } %>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

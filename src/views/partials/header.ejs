@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= meta.title %></title>
+  <% if (meta.description) { %><meta name="description" content="<%= meta.description %>"><% } %>
+  <meta name="robots" content="<%= meta.robots || 'index,follow' %>">
+  <link rel="canonical" href="<%= canonical %>">
+  <meta property="og:site_name" content="<%= site.name %>">
+  <meta property="og:type" content="<%= (meta.og && meta.og.type) || 'website' %>">
+  <meta property="og:title" content="<%= (meta.og && meta.og.title) || meta.title %>">
+  <% if (meta.og && meta.og.description) { %><meta property="og:description" content="<%= meta.og.description %>"><% } %>
+  <meta property="og:url" content="<%= canonical %>">
+  <% if (meta.og && meta.og.image) { %><meta property="og:image" content="<%= meta.og.image %>"><% } %>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#1f7a5c">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <% if (locals.useMap) { %>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <% } %>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">&#10084;</span>
+        <span class="brand-text"><%= site.name %></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="/help">I want to help</a>
+        <a href="/near">Near me</a>
+        <a href="/add">Add a place</a>
+        <a href="/impact">Global impact</a>
+        <a href="/about">About</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">

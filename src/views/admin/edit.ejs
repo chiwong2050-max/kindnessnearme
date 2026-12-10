@@ -1,0 +1,70 @@
+<%- include('../partials/header') %>
+
+<section class="wrap section">
+  <h1>Edit listing</h1>
+  <% if (saved) { %><div class="callout callout-good">Saved.</div><% } %>
+  <p class="muted">ID <%= listing.id %> &middot; <a href="/admin">&larr; back to admin</a></p>
+
+  <form method="post" action="/admin/listings/<%= listing.id %>" class="form">
+    <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" value="<%= listing.name || '' %>"></div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label for="type">Type</label>
+        <select id="type" name="type">
+          <% types.forEach(function (type) { %>
+            <option value="<%= type.value %>" <%= listing.type === type.value ? 'selected' : '' %>><%= type.label %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <% ['pending', 'published', 'rejected'].forEach(function (status) { %>
+            <option value="<%= status %>" <%= listing.status === status ? 'selected' : '' %>><%= status %></option>
+          <% }); %>
+        </select>
+      </div>
+    </div>
+
+    <div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="4"><%= listing.description || '' %></textarea></div>
+    <div class="field"><label for="address">Address</label><input id="address" name="address" type="text" value="<%= listing.address || '' %>"></div>
+
+    <div class="field-grid">
+      <div class="field"><label for="suburb">Suburb</label><input id="suburb" name="suburb" type="text" value="<%= listing.suburb || '' %>"></div>
+      <div class="field"><label for="state">State</label><input id="state" name="state" type="text" value="<%= listing.state || '' %>"></div>
+      <div class="field"><label for="postcode">Postcode</label><input id="postcode" name="postcode" type="text" value="<%= listing.postcode || '' %>"></div>
+      <div class="field"><label for="country">Country</label><input id="country" name="country" type="text" value="<%= listing.country || 'AU' %>"></div>
+      <div class="field"><label for="lat">Latitude</label><input id="lat" name="lat" type="text" value="<%= listing.lat === null || listing.lat === undefined ? '' : listing.lat %>"></div>
+      <div class="field"><label for="lng">Longitude</label><input id="lng" name="lng" type="text" value="<%= listing.lng === null || listing.lng === undefined ? '' : listing.lng %>"></div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field"><label for="opening_hours">Opening hours</label><input id="opening_hours" name="opening_hours" type="text" value="<%= listing.opening_hours || '' %>"></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="text" value="<%= listing.phone || '' %>"></div>
+      <div class="field"><label for="website">Website</label><input id="website" name="website" type="text" value="<%= listing.website || '' %>"></div>
+      <div class="field"><label for="last_updated">Last updated</label><input id="last_updated" name="last_updated" type="text" value="<%= listing.last_updated || '' %>"></div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field"><label for="source">Source</label><input id="source" name="source" type="text" value="<%= listing.source || '' %>"></div>
+      <div class="field"><label for="source_url">Source URL</label><input id="source_url" name="source_url" type="text" value="<%= listing.source_url || '' %>"></div>
+      <div class="field"><label for="source_id">Source ID</label><input id="source_id" name="source_id" type="text" value="<%= listing.source_id || '' %>"></div>
+      <div class="field"><label for="licence">Licence</label><input id="licence" name="licence" type="text" value="<%= listing.licence || '' %>"></div>
+      <div class="field"><label for="credit">Credit</label><input id="credit" name="credit" type="text" value="<%= listing.credit || '' %>"></div>
+    </div>
+
+    <div class="field-grid">
+      <div class="field"><label for="photo_url">Photo URL</label><input id="photo_url" name="photo_url" type="text" value="<%= listing.photo_url || '' %>"></div>
+      <div class="field"><label for="photo_credit">Photo credit</label><input id="photo_credit" name="photo_credit" type="text" value="<%= listing.photo_credit || '' %>"></div>
+    </div>
+
+    <div class="field checkbox">
+      <label><input type="checkbox" name="claimed" value="1" <%= listing.claimed ? 'checked' : '' %>> Claimed (imports will never overwrite this row)</label>
+    </div>
+
+    <button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
+</section>
+
+<%- include('../partials/footer') %>

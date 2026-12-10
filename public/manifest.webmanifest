@@ -1,0 +1,32 @@
+{
+  "name": "KindnessNearMe",
+  "short_name": "KindnessNearMe",
+  "description": "Find places and groups nearby where kindness already happens.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7faf8",
+  "theme_color": "#1f7a5c",
+  "lang": "en-AU",
+  "categories": ["community", "social", "navigation"],
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Near me", "url": "/near" },
+    { "name": "I want to help", "url": "/help" },
+    { "name": "Add a place", "url": "/add" }
+  ]
+}
