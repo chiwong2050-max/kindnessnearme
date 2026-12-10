@@ -3,15 +3,19 @@
 /**
  * Import the ACNC Charity Register CSV.
  *
- * Keeps medium and large charities that have a website and a social-welfare
- * purpose. Skips aged care, schools, churches and PO boxes.
+ * Keeps medium and large charities that have a website and a registered purpose
+ * of "Advancing social or public welfare", in the configured state
+ * (IMPORT_STATE, default VIC). Skips aged care, schools, churches, PO boxes and
+ * anything that is not that exact purpose.
  *
  *   npm run import:acnc -- data/acnc-register.csv
  *   npm run import:acnc -- data/acnc-register.csv --dry-run --limit 200
+ *   npm run import:acnc -- data/acnc-register.csv --state VIC
  *
  * Set ACNC_CSV to point at the register without passing the path.
- * Inserts new rows, updates unclaimed rows by source+source_id, never touches
- * claimed rows and never deletes anything.
+ * Inserts new rows, updates unclaimed rows by source+source_id, never changes
+ * source/source_id or coordinates that are already set, never touches claimed
+ * rows and never deletes anything.
  */
 const fs = require('fs');
 
@@ -21,19 +25,20 @@ const { importRecords } = require('../src/lib/import');
 const { slugify } = require('../src/lib/slug');
 const { normalizeWebsite } = require('../src/lib/validate');
 
+const SOURCE = 'ACNC';
 const LICENCE = 'ACNC Charity Register - Creative Commons Attribution 3.0 Australia';
 const CREDIT = 'Data from the Australian Charities and Not-for-profits Commission (ACNC) Charity Register';
+const DEFAULT_STATE = (process.env.IMPORT_STATE || 'VIC').toUpperCase();
 
-const SOCIAL_WELFARE = [
-  'welfare', 'food', 'homeless', 'housing', 'relief', 'community', 'neighbour',
-  'neighbor', 'disadvantag', 'vulnerab', 'emergency', 'family', 'youth',
-  'senior', 'disabilit', 'refugee', 'migrant', 'mental health', 'crisis',
-  'soup', 'poverty', 'volunteer', 'support', 'care',
-];
+/** On an existing row only these fields may be refreshed from the register. */
+const UPDATE_FIELDS = ['name', 'website'];
+const IMPORT_OPTIONS = { trusted: true, updateFields: UPDATE_FIELDS, matchScope: 'source_id' };
 
 const SKIP_TERMS = [
-  'aged care', 'nursing home', 'retirement', 'school', 'college', 'university',
-  'church', 'parish', 'ministry', 'congregation', 'po box', 'p.o. box',
+  'aged care', 'nursing home', 'nursing', 'retirement', 'group home',
+  'assisted living', 'hostel', 'shelter', 'refuge',
+  'school', 'college', 'university', 'church', 'parish', 'ministry',
+  'congregation', 'po box', 'p.o. box',
 ];
 
 const SIZE_RE = /size|^tier$/;
@@ -44,15 +49,50 @@ const STATE_RE = /^state$|^state_?code$/;
 const POSTCODE_RE = /postcode|post_?code|^post_?cd$/;
 const ABN_RE = /^abn$|australian_business_number/;
 const ADDRESS_RE = /address|^po_?box$|postal/;
-const PURPOSE_RE = /purpose|sub_?charity|sub_?type|category|beneficiar|activity|facilit|keyword|pbi|classification|sector|service/;
+
+/**
+ * The registered purpose/subtype column, matched by its own header - not by
+ * scanning every column for words like "welfare".
+ */
+const PURPOSE_RE = /purpose|sub_?type|sub_?charity|sub_?category|^category$/;
+
+/**
+ * The exact ACNC purpose value that counts as social welfare. A row only passes
+ * when this column equals one of these, so an unrelated purpose that merely
+ * mentions welfare is never imported.
+ */
+const SOCIAL_WELFARE_PURPOSES = new Set([
+  'advancing social or public welfare',
+  'social or public welfare',
+  'advancing social welfare',
+  'social welfare',
+]);
+
+const STATE_ALIASES = {
+  victoria: 'VIC',
+  'new south wales': 'NSW',
+  queensland: 'QLD',
+  'south australia': 'SA',
+  'western australia': 'WA',
+  tasmania: 'TAS',
+  'northern territory': 'NT',
+  'australian capital territory': 'ACT',
+};
 
 function parseArgs(argv) {
-  const args = { file: process.env.ACNC_CSV || null, dryRun: false, limit: 0, anySize: false };
+  const args = {
+    file: process.env.ACNC_CSV || null,
+    dryRun: false,
+    limit: 0,
+    anySize: false,
+    state: DEFAULT_STATE,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--dry-run' || arg === '--dryrun') args.dryRun = true;
     else if (arg === '--any-size') args.anySize = true;
     else if (arg === '--limit') { args.limit = Number(argv[i + 1]) || 0; i += 1; }
+    else if (arg === '--state') { args.state = (argv[i + 1] || DEFAULT_STATE).toUpperCase(); i += 1; }
     else if (!args.file) args.file = arg;
   }
   return args;
@@ -62,8 +102,26 @@ function firstKey(row, pattern) {
   return Object.keys(row).find((key) => pattern.test(key)) || null;
 }
 
+function normaliseText(value) {
+  return String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/** Normalise a state name or code to its two/three letter code. */
+function normState(value) {
+  const text = normaliseText(value);
+  if (!text) return '';
+  return STATE_ALIASES[text] || text.toUpperCase();
+}
+
+/** True only when the purpose column exactly names social welfare. */
+function isSocialWelfarePurpose(value) {
+  const segments = String(value || '').split(/[;|]/).map(normaliseText).filter(Boolean);
+  const list = segments.length ? segments : [normaliseText(value)];
+  return list.some((segment) => SOCIAL_WELFARE_PURPOSES.has(segment));
+}
+
 function typeFromText(text) {
-  const value = String(text || '').toLowerCase();
+  const value = normaliseText(text);
   if (value.includes('food') && (value.includes('bank') || value.includes('pantry'))) return 'food_bank';
   if (value.includes('food') || value.includes('meal')) return 'food_relief';
   if (value.includes('op shop') || value.includes('opportunity shop')) return 'op_shop';
@@ -74,17 +132,13 @@ function typeFromText(text) {
   return 'charity';
 }
 
-function isSocialWelfare(text) {
-  const value = String(text || '').toLowerCase();
-  return SOCIAL_WELFARE.some((term) => value.includes(term));
-}
-
 function shouldSkip(text) {
-  const value = String(text || '').toLowerCase();
+  const value = normaliseText(text);
   return SKIP_TERMS.some((term) => value.includes(term));
 }
 
-function buildRecords(rows, args) {
+function buildRecords(rows, args = {}) {
+  const state = String(args.state || DEFAULT_STATE).toUpperCase();
   const used = new Set();
   const records = [];
   let skipped = 0;
@@ -95,27 +149,29 @@ function buildRecords(rows, args) {
     if (!name) { skipped += 1; continue; }
 
     const sizeKey = firstKey(row, SIZE_RE);
-    const size = sizeKey ? String(row[sizeKey] || '').toLowerCase() : '';
+    const size = sizeKey ? normaliseText(row[sizeKey]) : '';
     if (!args.anySize && !(size.includes('medium') || size.includes('large'))) { skipped += 1; continue; }
 
     const websiteKey = firstKey(row, WEBSITE_RE);
     const website = normalizeWebsite(websiteKey ? row[websiteKey] : '');
     if (!website) { skipped += 1; continue; }
 
-    const purposeText = Object.keys(row)
-      .filter((key) => PURPOSE_RE.test(key))
-      .map((key) => row[key])
-      .join(' ');
-    const allText = `${name} ${purposeText} ${website}`;
-    if (shouldSkip(allText)) { skipped += 1; continue; }
-    if (!isSocialWelfare(`${name} ${purposeText}`)) { skipped += 1; continue; }
+    // The purpose must come from the purpose column and match exactly.
+    const purposeKey = firstKey(row, PURPOSE_RE);
+    const purpose = purposeKey ? row[purposeKey] : '';
+    if (!isSocialWelfarePurpose(purpose)) { skipped += 1; continue; }
 
     const addressKey = firstKey(row, ADDRESS_RE);
     const address = addressKey ? String(row[addressKey] || '').trim() : '';
     if (/p\.?o\.?\s*box/i.test(address)) { skipped += 1; continue; }
 
-    const suburbKey = firstKey(row, SUBURB_RE);
+    if (shouldSkip(`${name} ${address}`)) { skipped += 1; continue; }
+
     const stateKey = firstKey(row, STATE_RE);
+    const rowState = normState(stateKey ? row[stateKey] : '');
+    if (rowState !== state) { skipped += 1; continue; }
+
+    const suburbKey = firstKey(row, SUBURB_RE);
     const postcodeKey = firstKey(row, POSTCODE_RE);
     const abnKey = firstKey(row, ABN_RE);
 
@@ -130,14 +186,14 @@ function buildRecords(rows, args) {
 
     records.push({
       name,
-      type: typeFromText(`${name} ${purposeText}`),
+      type: typeFromText(name),
       address,
       suburb,
-      state: stateKey ? String(row[stateKey] || '').trim() : '',
+      state: rowState,
       postcode: postcodeKey ? String(row[postcodeKey] || '').trim() : '',
       country: 'AU',
       website,
-      source: 'ACNC',
+      source: SOURCE,
       source_url: 'https://www.acnc.gov.au/charity/charities',
       source_id: sourceId,
       licence: LICENCE,
@@ -151,7 +207,7 @@ function buildRecords(rows, args) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.file || !fs.existsSync(args.file)) {
-    console.error('Usage: npm run import:acnc -- <acnc-register.csv> [--dry-run] [--limit N] [--any-size]');
+    console.error('Usage: npm run import:acnc -- <acnc-register.csv> [--dry-run] [--limit N] [--state VIC] [--any-size]');
     process.exitCode = 1;
     return;
   }
@@ -161,13 +217,13 @@ function main() {
   const records = args.limit > 0 ? built.records.slice(0, args.limit) : built.records;
 
   const db = openDatabase();
-  const report = importRecords(db, records, { dryRun: args.dryRun, trusted: true });
+  const report = importRecords(db, records, { ...IMPORT_OPTIONS, dryRun: args.dryRun });
   db.close();
 
-  console.log(`\n${report.dryRun ? 'DRY RUN (nothing saved)' : 'IMPORT'}: ${args.file} (ACNC)`);
+  console.log(`\n${report.dryRun ? 'DRY RUN (nothing saved)' : 'IMPORT'}: ${args.file} (ACNC, ${args.state})`);
   console.log(`  rows read        : ${rows.length}`);
   console.log(`  kept as listings : ${built.records.length} (filtered out ${built.skipped})`);
-  console.log(`  created          : ${report.created}`);
+  console.log(`  inserted         : ${report.created}`);
   console.log(`  updated          : ${report.updated}`);
   console.log(`  unchanged        : ${report.unchanged}`);
   console.log(`  skipped          : ${report.skipped}`);
@@ -177,4 +233,23 @@ function main() {
   console.log('');
 }
 
-main();
+module.exports = {
+  SOURCE,
+  LICENCE,
+  CREDIT,
+  DEFAULT_STATE,
+  UPDATE_FIELDS,
+  IMPORT_OPTIONS,
+  SOCIAL_WELFARE_PURPOSES,
+  parseArgs,
+  normState,
+  isSocialWelfarePurpose,
+  typeFromText,
+  shouldSkip,
+  buildRecords,
+  main,
+};
+
+if (require.main === module) {
+  main();
+}

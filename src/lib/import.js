@@ -39,6 +39,13 @@ function normaliseName(name) {
 const NAME_MATCH_RADIUS_KM = 0.15;
 
 /**
+ * Fields an import must never rewrite on an existing row. Identity and
+ * provenance are fixed once a row exists: an import may add information but it
+ * must never change where a row came from or what it is called at source.
+ */
+const IMMUTABLE_ON_UPDATE = ['slug', 'claimed', 'created_at', 'source', 'source_id'];
+
+/**
  * Find an existing row for a record.
  *
  * A record only counts as the same place when EITHER:
@@ -79,6 +86,11 @@ function findExisting(db, row) {
  */
 function importRecords(db, records, options = {}) {
   const dryRun = Boolean(options.dryRun);
+  // When set, only these fields may overwrite a value on an existing row; every
+  // other field is filled in only when it is currently empty.
+  const overwritableFields = Array.isArray(options.updateFields)
+    ? new Set(options.updateFields)
+    : null;
   const makeSlug = makeSlugFactory(db);
   const report = {
     dryRun,
@@ -129,13 +141,34 @@ function importRecords(db, records, options = {}) {
         }
 
         if (existing) {
+          // Official-source importers only ever touch a row they can
+          // re-identify by the same source + source_id. A row that merely looks
+          // similar (same name nearby) is left completely untouched.
+          if (options.matchScope === 'source_id' && existing.reason !== 'source+source_id') {
+            report.skipped += 1;
+            report.skippedRows.push({
+              row: rowNumber,
+              name: row.name,
+              reason: 'matched a place from another source by name and location; left untouched',
+            });
+            return;
+          }
+
           const changes = {};
           for (const [key, value] of Object.entries(row)) {
-            if (['slug', 'claimed', 'created_at'].includes(key)) continue;
+            // Identity and provenance are never rewritten by an import.
+            if (IMMUTABLE_ON_UPDATE.includes(key)) continue;
             if (value === null || value === undefined) continue;
             // An import only changes a status when the record states one.
             if (key === 'status' && !statusProvided) continue;
-            if (existing.listing[key] !== value) changes[key] = value;
+            const current = existing.listing[key];
+            // Never move coordinates that are already set.
+            if ((key === 'lat' || key === 'lng') && current !== null && current !== undefined) continue;
+            // With an allowlist, only those fields may overwrite; every other
+            // field is filled in only when it is currently empty.
+            const isEmpty = current === null || current === undefined || String(current).trim() === '';
+            if (overwritableFields && !overwritableFields.has(key) && !isEmpty) continue;
+            if (current !== value) changes[key] = value;
           }
           if (Object.keys(changes).length === 0) {
             report.unchanged += 1;
@@ -174,5 +207,6 @@ module.exports = {
   findExisting,
   normaliseName,
   NAME_MATCH_RADIUS_KM,
+  IMMUTABLE_ON_UPDATE,
   DEFAULT_TRUSTED_SOURCES,
 };
