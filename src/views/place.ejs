@@ -11,6 +11,10 @@
     <% if (distance) { %><span class="pill pill-quiet"><%= distance %> away</span><% } %>
   </p>
 
+  <% if (listing.location_accuracy === 'approximate') { %>
+    <p class="muted place-approx">Approximate area. This pin comes from the suburb or postcode, not an exact street address.</p>
+  <% } %>
+
   <% if (listing.photo_url) { %>
     <figure class="place-photo">
       <img src="<%= listing.photo_url %>" alt="<%= listing.name %>" loading="lazy" width="640" height="420">

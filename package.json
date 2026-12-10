@@ -9,7 +9,12 @@
     "dev": "node server.js",
     "start": "node server.js",
     "test": "node --test",
-    "import": "node scripts/import.js"
+    "import": "node scripts/import.js",
+    "import:osm": "node scripts/import-osm.js",
+    "import:acnc": "node scripts/import-acnc.js",
+    "import:council": "node scripts/import-council.js",
+    "geocode": "node scripts/geocode-missing.js",
+    "refresh:weekly": "node scripts/import-osm.js && node scripts/geocode-missing.js"
   },
   "engines": {
     "node": ">=20"

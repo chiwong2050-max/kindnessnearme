@@ -2,6 +2,7 @@
 
 const { normalizeRow, insertListing, updateListing, isKnownTypeValue } = require('./recordUtils');
 const { uniqueSlug } = require('./slug');
+const { distanceKm } = require('./geo');
 
 /**
  * Trusted official sources may be imported straight to "published" when the
@@ -29,7 +30,23 @@ function makeSlugFactory(db) {
   return (name) => uniqueSlug(name, (candidate) => Boolean(exists.get(candidate)));
 }
 
-/** Find an existing row for a record, by source+source_id first, then a close match. */
+/** Normalise a place name for matching: lower case, trim, collapse spaces. */
+function normaliseName(name) {
+  return String(name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/** Two rows are the "same place" by name only when they sit within 150 m. */
+const NAME_MATCH_RADIUS_KM = 0.15;
+
+/**
+ * Find an existing row for a record.
+ *
+ * A record only counts as the same place when EITHER:
+ *   - it has the same source + source_id, OR
+ *   - it has the same normalised name AND sits within 150 m of the existing row.
+ *
+ * A name on its own, or a row without coordinates, must never match.
+ */
 function findExisting(db, row) {
   if (row.source && row.source_id) {
     const bySourceId = db.prepare(
@@ -38,24 +55,16 @@ function findExisting(db, row) {
     if (bySourceId) return { listing: bySourceId, reason: 'source+source_id' };
   }
 
-  if (row.name) {
-    const nameMatches = db.prepare(
-      'SELECT * FROM listings WHERE name = ? AND country = ?'
-    ).all(row.name, row.country || 'AU');
-    if (nameMatches.length === 1) {
-      const only = nameMatches[0];
-      const bothHaveCoords = Number.isFinite(row.lat) && Number.isFinite(row.lng) &&
-        Number.isFinite(only.lat) && Number.isFinite(only.lng);
-      if (!bothHaveCoords) return { listing: only, reason: 'name+country' };
-      const close = Math.abs(row.lat - only.lat) < 0.005 && Math.abs(row.lng - only.lng) < 0.005;
-      if (close) return { listing: only, reason: 'name+country+coords' };
-      return null;
-    }
-    if (nameMatches.length > 1 && Number.isFinite(row.lat) && Number.isFinite(row.lng)) {
-      const close = nameMatches.find((entry) =>
-        Number.isFinite(entry.lat) && Number.isFinite(entry.lng) &&
-        Math.abs(row.lat - entry.lat) < 0.005 && Math.abs(row.lng - entry.lng) < 0.005);
-      if (close) return { listing: close, reason: 'name+country+coords' };
+  const hasCoords = Number.isFinite(row.lat) && Number.isFinite(row.lng);
+  const wantedName = normaliseName(row.name);
+  if (!hasCoords || !wantedName) return null;
+
+  const candidates = db.prepare('SELECT * FROM listings WHERE country = ?').all(row.country || 'AU');
+  for (const candidate of candidates) {
+    if (normaliseName(candidate.name) !== wantedName) continue;
+    if (!Number.isFinite(candidate.lat) || !Number.isFinite(candidate.lng)) continue;
+    if (distanceKm(row.lat, row.lng, candidate.lat, candidate.lng) <= NAME_MATCH_RADIUS_KM) {
+      return { listing: candidate, reason: 'name+coords' };
     }
   }
   return null;
@@ -158,4 +167,12 @@ function importRecords(db, records, options = {}) {
   return report;
 }
 
-module.exports = { importRecords, isTrustedSource, hasRequiredFields, DEFAULT_TRUSTED_SOURCES };
+module.exports = {
+  importRecords,
+  isTrustedSource,
+  hasRequiredFields,
+  findExisting,
+  normaliseName,
+  NAME_MATCH_RADIUS_KM,
+  DEFAULT_TRUSTED_SOURCES,
+};

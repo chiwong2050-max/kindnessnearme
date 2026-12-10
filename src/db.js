@@ -37,6 +37,7 @@ function migrate(db) {
       country       TEXT NOT NULL DEFAULT 'AU',
       lat           REAL,
       lng           REAL,
+      location_accuracy TEXT,
       opening_hours TEXT,
       phone         TEXT,
       website       TEXT,
@@ -79,6 +80,12 @@ function migrate(db) {
       PRIMARY KEY (ip_hash, day)
     );
   `);
+
+  // Additive migration for databases created before location_accuracy existed.
+  const columns = db.prepare('PRAGMA table_info(listings)').all().map((c) => c.name);
+  if (!columns.includes('location_accuracy')) {
+    db.exec('ALTER TABLE listings ADD COLUMN location_accuracy TEXT');
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -87,7 +94,8 @@ function migrate(db) {
 
 const LISTING_FIELDS = [
   'slug', 'name', 'type', 'description', 'address', 'suburb', 'state',
-  'postcode', 'country', 'lat', 'lng', 'opening_hours', 'phone', 'website',
+  'postcode', 'country', 'lat', 'lng', 'location_accuracy', 'opening_hours',
+  'phone', 'website',
   'source', 'source_url', 'source_id', 'licence', 'credit', 'status',
   'claimed', 'last_updated', 'created_at', 'photo_url', 'photo_credit',
   'indexable',
@@ -169,6 +177,11 @@ function distinctCountries(db) {
 function insertListing(db, data) {
   const row = normalizeRow(data);
   row.created_at = row.created_at || new Date().toISOString();
+  // Defaults apply only when inserting a brand new row. A partial update must
+  // never reset an existing row back to type "other" or status "pending".
+  if (row.country === null || row.country === undefined) row.country = 'AU';
+  if (row.status === null || row.status === undefined) row.status = 'pending';
+  if (row.type === null || row.type === undefined) row.type = 'other';
   const fields = LISTING_FIELDS.filter((f) => row[f] !== undefined);
   const sql = `INSERT INTO listings (${fields.join(', ')}) VALUES (${fields.map((f) => '@' + f).join(', ')})`;
   const info = db.prepare(sql).run(pick(row, fields));
@@ -177,7 +190,12 @@ function insertListing(db, data) {
 
 function updateListing(db, id, data) {
   const row = normalizeRow(data);
-  const fields = LISTING_FIELDS.filter((f) => row[f] !== undefined);
+  const fields = LISTING_FIELDS.filter((f) => {
+    if (row[f] === undefined) return false;
+    // These columns are NOT NULL; an update must never blank them.
+    if ((f === 'type' || f === 'status') && row[f] === null) return false;
+    return true;
+  });
   if (fields.length === 0) return;
   const sql = `UPDATE listings SET ${fields.map((f) => `${f} = @${f}`).join(', ')} WHERE id = @id`;
   db.prepare(sql).run({ ...pick(row, fields), id });
@@ -204,9 +222,6 @@ function normalizeRow(data) {
     if (field === 'country' && value) value = String(value).toUpperCase();
     row[field] = value;
   }
-  if (row.country === null || row.country === undefined) row.country = 'AU';
-  if (row.status === null || row.status === undefined) row.status = 'pending';
-  if (row.type === null || row.type === undefined) row.type = 'other';
   return row;
 }
 
