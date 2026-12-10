@@ -16,8 +16,13 @@
  *     and streamed line by line. osmium-tool must be installed: newer osmium
  *     has no "cat -f geojson", so "osmium export" is used instead.
  *
- * Only kindness places inside the configured state (IMPORT_STATE, default VIC)
- * are kept. Rows are written with source "openstreetmap" and source_id
+ * Only kindness places inside the configured state are kept. The state is a
+ * real boundary polygon read from the GeoJSON file at STATE_BOUNDARY_GEOJSON
+ * (the admin puts the official Victoria boundary on the server). There is no
+ * rectangular fallback: without that file the importer refuses to run, because
+ * a bounding box let in southern NSW and the ACT.
+ *
+ * Rows are written with source "openstreetmap" and source_id
  * "node/123" / "way/123" / "relation/123" - the same format as the existing
  * live rows - so a weekly refresh re-identifies them instead of duplicating.
  *
@@ -34,7 +39,9 @@ const { openDatabase } = require('../src/db');
 const { importRecords } = require('../src/lib/import');
 
 const SOURCE = 'openstreetmap';
-const LICENCE = 'Open Data Commons Open Database License (ODbL) 1.0';
+const LICENCE = 'ODbL 1.0';
+const CREDIT = '\u00A9 OpenStreetMap contributors. Map data available under the ' +
+  'Open Database Licence: https://www.openstreetmap.org/copyright';
 const DEFAULT_STATE = (process.env.IMPORT_STATE || 'VIC').toUpperCase();
 
 /**
@@ -45,14 +52,9 @@ const DEFAULT_STATE = (process.env.IMPORT_STATE || 'VIC').toUpperCase();
 const UPDATE_FIELDS = ['name', 'opening_hours', 'website'];
 const IMPORT_OPTIONS = { trusted: true, updateFields: UPDATE_FIELDS, matchScope: 'source_id' };
 
-/** Rough bounding boxes so we only ever import places inside the wanted state. */
-const STATE_BOXES = {
-  VIC: { minLat: -39.2, maxLat: -33.95, minLng: 140.9, maxLng: 150.05 },
-};
-
-/** Full ODbL credit line, matching the existing live rows. */
-function creditText(date) {
-  return `Data \u00A9 OpenStreetMap contributors, ODbL 1.0 - imported ${date}`;
+/** The exact credit line the existing live rows use. */
+function creditText() {
+  return CREDIT;
 }
 
 function parseArgs(argv) {
@@ -61,25 +63,83 @@ function parseArgs(argv) {
     dryRun: false,
     limit: 0,
     state: DEFAULT_STATE,
-    date: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--dry-run' || arg === '--dryrun') args.dryRun = true;
     else if (arg === '--limit') { args.limit = Number(argv[i + 1]) || 0; i += 1; }
     else if (arg === '--state') { args.state = (argv[i + 1] || DEFAULT_STATE).toUpperCase(); i += 1; }
-    else if (arg === '--date') { args.date = argv[i + 1] || null; i += 1; }
     else if (!args.file) args.file = arg;
   }
   return args;
 }
 
-/** Is this point inside the state we import (default Victoria)? */
-function inState(lat, lng, state) {
-  const box = STATE_BOXES[String(state || '').toUpperCase()];
-  if (!box) return true;
-  return Number.isFinite(lat) && Number.isFinite(lng) &&
-    lat >= box.minLat && lat <= box.maxLat && lng >= box.minLng && lng <= box.maxLng;
+/* ------------------------------------------------------------------ */
+/* State boundary: a real polygon, never a rectangle                    */
+/* ------------------------------------------------------------------ */
+
+/** Pull every polygon (outer ring + holes) out of any GeoJSON shape. */
+function polygonsFromGeoJson(geojson) {
+  const polygons = [];
+  const addGeometry = (geometry) => {
+    if (!geometry) return;
+    if (geometry.type === 'Polygon') {
+      polygons.push(geometry.coordinates);
+    } else if (geometry.type === 'MultiPolygon') {
+      for (const polygon of geometry.coordinates) polygons.push(polygon);
+    } else if (geometry.type === 'GeometryCollection' && Array.isArray(geometry.geometries)) {
+      geometry.geometries.forEach(addGeometry);
+    }
+  };
+
+  if (Array.isArray(geojson)) geojson.forEach(addGeometry);
+  else if (geojson && geojson.type === 'FeatureCollection') {
+    (geojson.features || []).forEach((feature) => addGeometry(feature.geometry));
+  } else if (geojson && geojson.type === 'Feature') addGeometry(geojson.geometry);
+  else addGeometry(geojson);
+
+  return polygons;
+}
+
+/** Read the state boundary polygon(s) from a GeoJSON file path. */
+function loadBoundary(file) {
+  return polygonsFromGeoJson(JSON.parse(fs.readFileSync(file, 'utf8')));
+}
+
+/** Ray-casting point-in-ring test. Ring coordinates are [lng, lat] pairs. */
+function pointInRing(lng, lat, ring) {
+  if (!Array.isArray(ring) || ring.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const xi = Number(ring[i][0]);
+    const yi = Number(ring[i][1]);
+    const xj = Number(ring[j][0]);
+    const yj = Number(ring[j][1]);
+    const crosses = (yi > lat) !== (yj > lat) &&
+      lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
+    if (crosses) inside = !inside;
+  }
+  return inside;
+}
+
+/** True when the point sits inside the polygon (outer ring, minus any holes). */
+function pointInPolygon(lng, lat, polygon) {
+  if (!Array.isArray(polygon) || polygon.length === 0) return false;
+  if (!pointInRing(lng, lat, polygon[0])) return false;
+  for (let i = 1; i < polygon.length; i += 1) {
+    if (pointInRing(lng, lat, polygon[i])) return false;
+  }
+  return true;
+}
+
+/**
+ * Is this point inside the imported state? A boundary is required - an empty
+ * or missing boundary keeps nothing, so no place is ever imported by accident.
+ */
+function inBoundary(lat, lng, polygons) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (!Array.isArray(polygons) || polygons.length === 0) return false;
+  return polygons.some((polygon) => pointInPolygon(lng, lat, polygon));
 }
 
 /* ------------------------------------------------------------------ */
@@ -92,17 +152,19 @@ const KEEP_SOCIAL_FACILITY = {
   community_fridge: 'food_bank',
   community_pantry: 'food_bank',
   soup_kitchen: 'community_meal',
-  outreach: 'charity',
-  welfare: 'charity',
 };
 
 /**
- * Names we must never list, even if the tags look harmless. Shelters and
- * refuges are left off the map deliberately, for the safety of the people who
- * use them, along with all forms of aged care.
+ * Names we must never list, even if the tags look harmless. Shelters, refuges
+ * and anything tied to family violence, rehabilitation or disability housing are
+ * left off the map deliberately, for the safety of the people who use them -
+ * along with all forms of aged care.
  */
-const SKIP_NAME_RE =
-  /nursing|aged care|retirement|group home|assisted living|shelter|refuge/i;
+const SKIP_NAME_RE = new RegExp([
+  'nursing', 'aged care', 'retirement', 'group home', 'assisted living',
+  'shelter', 'refuge', 'domestic violence', 'family violence', 'orange door',
+  'safe house', 'rehab', 'rehabilitation', 'detox', 'disability accommodation',
+].join('|'), 'i');
 
 /** Which of our place types does this OSM element match? Returns null to skip. */
 function classify(tags) {
@@ -362,7 +424,8 @@ async function loadElements(file) {
 
 function buildRecords(elements, args = {}) {
   const state = String(args.state || DEFAULT_STATE).toUpperCase();
-  const credit = creditText(args.date || new Date().toISOString().slice(0, 10));
+  const boundary = args.boundary || null;
+  const credit = creditText();
   const records = [];
 
   for (const element of elements) {
@@ -372,7 +435,8 @@ function buildRecords(elements, args = {}) {
     if (!type) continue;
     const name = String(tags.name || '').trim();
     if (!name) continue;
-    if (!inState(element.lat, element.lng, state)) continue;
+    // Only points inside the real state boundary are ever imported.
+    if (!inBoundary(element.lat, element.lng, boundary)) continue;
 
     const address = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
     records.push({
@@ -408,14 +472,36 @@ async function main() {
     return;
   }
 
+  const boundaryFile = process.env.STATE_BOUNDARY_GEOJSON;
+  if (!boundaryFile) {
+    console.error('STATE_BOUNDARY_GEOJSON is not set. Point it at the official ' +
+      'Victoria boundary GeoJSON file (a real polygon). Refusing to run without a ' +
+      'boundary: the old rectangular fallback imported places from southern NSW and the ACT.');
+    process.exitCode = 1;
+    return;
+  }
+  if (!fs.existsSync(boundaryFile)) {
+    console.error(`STATE_BOUNDARY_GEOJSON file not found: ${boundaryFile}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const boundary = loadBoundary(boundaryFile);
+  if (boundary.length === 0) {
+    console.error(`STATE_BOUNDARY_GEOJSON has no polygon: ${boundaryFile}`);
+    process.exitCode = 1;
+    return;
+  }
+
   const elements = await loadElements(args.file);
-  const records = buildRecords(elements, { state: args.state, limit: args.limit, date: args.date });
+  const records = buildRecords(elements, { state: args.state, limit: args.limit, boundary });
 
   const db = openDatabase();
   const report = importRecords(db, records, { ...IMPORT_OPTIONS, dryRun: args.dryRun });
   db.close();
 
   console.log(`\n${report.dryRun ? 'DRY RUN (nothing saved)' : 'IMPORT'}: ${args.file} (OpenStreetMap, ${args.state})`);
+  console.log(`  boundary          : ${boundaryFile} (${boundary.length} polygon${boundary.length === 1 ? '' : 's'})`);
   console.log(`  OSM elements read : ${elements.length}`);
   console.log(`  kept as listings  : ${records.length}`);
   console.log(`  inserted          : ${report.created}`);
@@ -431,13 +517,17 @@ async function main() {
 module.exports = {
   SOURCE,
   LICENCE,
+  CREDIT,
   DEFAULT_STATE,
   UPDATE_FIELDS,
   IMPORT_OPTIONS,
-  STATE_BOXES,
   parseArgs,
   creditText,
-  inState,
+  polygonsFromGeoJson,
+  loadBoundary,
+  pointInRing,
+  pointInPolygon,
+  inBoundary,
   classify,
   parseOsmId,
   featureToElement,

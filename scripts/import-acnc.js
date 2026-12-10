@@ -3,10 +3,10 @@
 /**
  * Import the ACNC Charity Register CSV.
  *
- * Keeps medium and large charities that have a website and a registered purpose
- * of "Advancing social or public welfare", in the configured state
- * (IMPORT_STATE, default VIC). Skips aged care, schools, churches, PO boxes and
- * anything that is not that exact purpose.
+ * Keeps medium and large charities that have a website and whose
+ * "Advancing social or public welfare" flag column is "Y", in the configured
+ * state (IMPORT_STATE, default VIC). Skips aged care, schools, churches, PO
+ * boxes and anything without that welfare flag.
  *
  *   npm run import:acnc -- data/acnc-register.csv
  *   npm run import:acnc -- data/acnc-register.csv --dry-run --limit 200
@@ -26,8 +26,8 @@ const { slugify } = require('../src/lib/slug');
 const { normalizeWebsite } = require('../src/lib/validate');
 
 const SOURCE = 'ACNC';
-const LICENCE = 'ACNC Charity Register - Creative Commons Attribution 3.0 Australia';
-const CREDIT = 'Data from the Australian Charities and Not-for-profits Commission (ACNC) Charity Register';
+const LICENCE = 'CC BY 3.0 AU';
+const CREDIT = 'Contains information from the ACNC Charity Register, licensed under CC BY 3.0 AU';
 const DEFAULT_STATE = (process.env.IMPORT_STATE || 'VIC').toUpperCase();
 
 /** On an existing row only these fields may be refreshed from the register. */
@@ -51,22 +51,12 @@ const ABN_RE = /^abn$|australian_business_number/;
 const ADDRESS_RE = /address|^po_?box$|postal/;
 
 /**
- * The registered purpose/subtype column, matched by its own header - not by
- * scanning every column for words like "welfare".
+ * The register has one Y/blank column per purpose subtype, not a single purpose
+ * column. A row is social welfare only when the "Advancing social or public
+ * welfare" column equals "Y" - matched by its own header, so an unrelated
+ * column is never scanned for words like "welfare".
  */
-const PURPOSE_RE = /purpose|sub_?type|sub_?charity|sub_?category|^category$/;
-
-/**
- * The exact ACNC purpose value that counts as social welfare. A row only passes
- * when this column equals one of these, so an unrelated purpose that merely
- * mentions welfare is never imported.
- */
-const SOCIAL_WELFARE_PURPOSES = new Set([
-  'advancing social or public welfare',
-  'social or public welfare',
-  'advancing social welfare',
-  'social welfare',
-]);
+const WELFARE_FLAG_KEY = 'advancingsocialorpublicwelfare';
 
 const STATE_ALIASES = {
   victoria: 'VIC',
@@ -113,11 +103,24 @@ function normState(value) {
   return STATE_ALIASES[text] || text.toUpperCase();
 }
 
-/** True only when the purpose column exactly names social welfare. */
-function isSocialWelfarePurpose(value) {
-  const segments = String(value || '').split(/[;|]/).map(normaliseText).filter(Boolean);
-  const list = segments.length ? segments : [normaliseText(value)];
-  return list.some((segment) => SOCIAL_WELFARE_PURPOSES.has(segment));
+/** Column names are compared ignoring case, spaces and underscores. */
+function colKey(key) {
+  return String(key || '').replace(/[\s_]+/g, '').toLowerCase();
+}
+
+/** Read a cell by its normalised column name (case/space/underscore insensitive). */
+function cellByCol(row, normalizedName) {
+  const key = Object.keys(row).find((name) => colKey(name) === normalizedName);
+  return key ? row[key] : undefined;
+}
+
+/**
+ * True only when the "Advancing social or public welfare" flag column is "Y".
+ * The header is matched case-insensitively and ignoring spaces/underscores.
+ */
+function hasWelfareFlag(row) {
+  const value = cellByCol(row, WELFARE_FLAG_KEY);
+  return String(value === undefined || value === null ? '' : value).trim().toUpperCase() === 'Y';
 }
 
 function typeFromText(text) {
@@ -156,10 +159,8 @@ function buildRecords(rows, args = {}) {
     const website = normalizeWebsite(websiteKey ? row[websiteKey] : '');
     if (!website) { skipped += 1; continue; }
 
-    // The purpose must come from the purpose column and match exactly.
-    const purposeKey = firstKey(row, PURPOSE_RE);
-    const purpose = purposeKey ? row[purposeKey] : '';
-    if (!isSocialWelfarePurpose(purpose)) { skipped += 1; continue; }
+    // Social welfare is a flag column ("Y"), not a free-text purpose field.
+    if (!hasWelfareFlag(row)) { skipped += 1; continue; }
 
     const addressKey = firstKey(row, ADDRESS_RE);
     const address = addressKey ? String(row[addressKey] || '').trim() : '';
@@ -240,10 +241,12 @@ module.exports = {
   DEFAULT_STATE,
   UPDATE_FIELDS,
   IMPORT_OPTIONS,
-  SOCIAL_WELFARE_PURPOSES,
+  WELFARE_FLAG_KEY,
   parseArgs,
   normState,
-  isSocialWelfarePurpose,
+  colKey,
+  cellByCol,
+  hasWelfareFlag,
   typeFromText,
   shouldSkip,
   buildRecords,

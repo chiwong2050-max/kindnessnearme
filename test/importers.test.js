@@ -8,13 +8,42 @@ const path = require('node:path');
 
 const { makeApp } = require('./helpers');
 const { importRecords } = require('../src/lib/import');
+const { parseCsv } = require('../src/lib/csv');
 const osm = require('../scripts/import-osm');
 const acnc = require('../scripts/import-acnc');
 
-const VIC = { lat: -37.8136, lng: 144.9631 };
+const MELBOURNE = { lat: -37.8136, lng: 144.9631 };
 const SYDNEY = { lat: -33.8688, lng: 151.2093 };
-const IMPORT_DATE = '2026-01-01';
-const OSM_CREDIT = 'Data \u00A9 OpenStreetMap contributors, ODbL 1.0 - imported 2026-01-01';
+const COROWA_NSW = { lat: -35.99, lng: 146.38 };
+const CANBERRA = { lat: -35.28, lng: 149.13 };
+
+const OSM_CREDIT = '\u00A9 OpenStreetMap contributors. Map data available under the ' +
+  'Open Database Licence: https://www.openstreetmap.org/copyright';
+const ACNC_CREDIT = 'Contains information from the ACNC Charity Register, licensed under CC BY 3.0 AU';
+
+/**
+ * A simplified Victoria outline: the Murray as the northern border, down to the
+ * coast. Coarse, but it keeps Melbourne in and Corowa (NSW) and Canberra (ACT)
+ * out - which is exactly what the old bounding box failed to do.
+ */
+const VIC_POLYGON = [
+  [141.0, -34.0], [142.0, -34.3], [143.6, -34.75], [144.75, -36.13],
+  [146.0, -36.05], [146.9, -36.1], [147.5, -36.4], [148.2, -36.9],
+  [149.0, -37.2], [149.98, -37.5], [149.98, -38.5], [147.5, -38.7],
+  [146.5, -38.8], [145.5, -38.5], [144.7, -38.4], [143.5, -38.7],
+  [141.0, -38.05],
+];
+
+const VIC_BOUNDARY_GEOJSON = {
+  type: 'FeatureCollection',
+  features: [{
+    type: 'Feature',
+    properties: { name: 'Victoria (simplified test boundary)' },
+    geometry: { type: 'Polygon', coordinates: [VIC_POLYGON] },
+  }],
+};
+
+const VIC_BOUNDARY = osm.polygonsFromGeoJson(VIC_BOUNDARY_GEOJSON);
 
 function countRows(db) {
   return db.prepare('SELECT COUNT(*) AS total FROM listings').get().total;
@@ -37,12 +66,12 @@ function osmElements() {
       social_facility: 'food_bank',
       name: 'Brunswick Food Bank',
       'addr:suburb': 'Brunswick',
-    }, VIC.lat, VIC.lng)),
+    }, MELBOURNE.lat, MELBOURNE.lng)),
     osm.featureToElement(feature('node/1002', {
       amenity: 'social_facility',
       social_facility: 'nursing_home',
       name: 'Sunrise Nursing Home',
-    }, VIC.lat, VIC.lng)),
+    }, MELBOURNE.lat, MELBOURNE.lng)),
     osm.featureToElement(feature('node/1003', {
       amenity: 'community_centre',
       name: 'Sydney Community Centre',
@@ -55,15 +84,56 @@ function osmElements() {
 /* ------------------------------------------------------------------ */
 
 test('the OSM importer skips a nursing home and a place outside Victoria', () => {
-  const records = osm.buildRecords(osmElements(), { state: 'VIC', date: IMPORT_DATE });
+  const records = osm.buildRecords(osmElements(), { state: 'VIC', boundary: VIC_BOUNDARY });
 
   assert.deepEqual(records.map((r) => r.name), ['Brunswick Food Bank']);
   assert.equal(records[0].source, 'openstreetmap');
   assert.equal(records[0].source_id, 'node/1001');
   assert.equal(records[0].type, 'food_bank');
   assert.equal(records[0].source_url, 'https://www.openstreetmap.org/node/1001');
-  assert.equal(records[0].licence, osm.LICENCE);
+  assert.equal(records[0].licence, 'ODbL 1.0');
   assert.equal(records[0].credit, OSM_CREDIT);
+  assert.equal(records[0].licence, osm.LICENCE);
+});
+
+test('the Victoria boundary polygon keeps Melbourne and drops Corowa and Canberra', (t) => {
+  const file = path.join(os.tmpdir(), `knm-vic-${process.pid}-${Date.now()}.geojson`);
+  fs.writeFileSync(file, JSON.stringify(VIC_BOUNDARY_GEOJSON));
+  t.after(() => fs.rmSync(file, { force: true }));
+
+  const boundary = osm.loadBoundary(file);
+  assert.equal(boundary.length, 1, 'the boundary file should yield one polygon');
+  assert.equal(osm.inBoundary(MELBOURNE.lat, MELBOURNE.lng, boundary), true, 'Melbourne is inside Victoria');
+  assert.equal(osm.inBoundary(COROWA_NSW.lat, COROWA_NSW.lng, boundary), false, 'Corowa (NSW) is outside Victoria');
+  assert.equal(osm.inBoundary(CANBERRA.lat, CANBERRA.lng, boundary), false, 'Canberra (ACT) is outside Victoria');
+});
+
+test('the OSM importer imports nothing at all without a boundary', () => {
+  // No rectangular fallback: a missing boundary must keep every place out.
+  assert.equal(osm.buildRecords(osmElements(), { state: 'VIC' }).length, 0);
+  assert.equal(osm.buildRecords(osmElements(), { state: 'VIC', boundary: [] }).length, 0);
+});
+
+test('sensitive services such as refuges and rehabilitation are never listed', () => {
+  const sensitive = [
+    { amenity: 'social_facility', social_facility: 'outreach', name: 'Community Outreach Service' },
+    { amenity: 'social_facility', social_facility: 'welfare', name: 'Welfare Support Service' },
+    { amenity: 'community_centre', name: 'Harbour Family Violence Refuge' },
+    { amenity: 'community_centre', name: 'The Orange Door Centre' },
+    { amenity: 'community_centre', name: 'Safe Steps Domestic Violence Service' },
+    { amenity: 'community_centre', name: 'Kingsway Rehabilitation Centre' },
+    { amenity: 'community_centre', name: 'Northside Detox Unit' },
+    { amenity: 'community_centre', name: 'Rainbow Disability Accommodation' },
+    { amenity: 'community_centre', name: 'Crisis Shelter' },
+    { amenity: 'community_centre', name: "Women's Safe House" },
+  ];
+
+  for (const tags of sensitive) {
+    assert.equal(osm.classify(tags), null, `must skip: ${tags.name}`);
+  }
+
+  // A plain community centre is still fine.
+  assert.equal(osm.classify({ amenity: 'community_centre', name: 'Brunswick Community Centre' }), 'community_centre');
 });
 
 test('a Victorian food bank is imported with the live source id format', (t) => {
@@ -72,7 +142,7 @@ test('a Victorian food bank is imported with the live source id format', (t) => 
 
   const report = importRecords(
     db,
-    osm.buildRecords(osmElements(), { state: 'VIC', date: IMPORT_DATE }),
+    osm.buildRecords(osmElements(), { state: 'VIC', boundary: VIC_BOUNDARY }),
     osm.IMPORT_OPTIONS,
   );
 
@@ -90,7 +160,7 @@ test('re-running the OSM import changes no source, source_id or coordinates', (t
   const { db, close } = makeApp();
   t.after(close);
 
-  const records = osm.buildRecords(osmElements(), { state: 'VIC', date: IMPORT_DATE });
+  const records = osm.buildRecords(osmElements(), { state: 'VIC', boundary: VIC_BOUNDARY });
   importRecords(db, records, osm.IMPORT_OPTIONS);
   const before = db.prepare("SELECT * FROM listings WHERE source = 'openstreetmap'").get();
 
@@ -117,16 +187,16 @@ test('the OSM importer leaves a same-name place from another source untouched', 
 
   db.prepare(
     'INSERT INTO listings (name, type, lat, lng, country, source, source_id, status) VALUES (?,?,?,?,?,?,?,?)'
-  ).run('Same Name Place', 'charity', VIC.lat, VIC.lng, 'AU', 'City of Melbourne', 'melb-1', 'published');
+  ).run('Same Name Place', 'charity', MELBOURNE.lat, MELBOURNE.lng, 'AU', 'City of Melbourne', 'melb-1', 'published');
 
   const element = osm.featureToElement(feature('node/2001', {
     amenity: 'community_centre',
     name: 'Same Name Place',
-  }, VIC.lat + 0.0001, VIC.lng + 0.0001));
+  }, MELBOURNE.lat + 0.0001, MELBOURNE.lng + 0.0001));
 
   const report = importRecords(
     db,
-    osm.buildRecords([element], { state: 'VIC', date: IMPORT_DATE }),
+    osm.buildRecords([element], { state: 'VIC', boundary: VIC_BOUNDARY }),
     osm.IMPORT_OPTIONS,
   );
 
@@ -154,7 +224,7 @@ test('a GeoJSON sequence line is understood (osmium export output)', () => {
     type: 'Feature',
     id: 'node/1001',
     properties: { amenity: 'community_centre', name: 'Brunswick Neighbourhood Centre' },
-    geometry: { type: 'Point', coordinates: [VIC.lng, VIC.lat] },
+    geometry: { type: 'Point', coordinates: [MELBOURNE.lng, MELBOURNE.lat] },
   });
 
   const element = osm.featureToElement(osm.parseGeoJsonSeqLine(line));
@@ -171,12 +241,12 @@ test('the OSM importer reads a .geojsonseq file from a path', async (t) => {
     type: 'Feature',
     id: 'node/1001',
     properties: { amenity: 'social_facility', social_facility: 'food_bank', name: 'Brunswick Food Bank' },
-    geometry: { type: 'Point', coordinates: [VIC.lng, VIC.lat] },
+    geometry: { type: 'Point', coordinates: [MELBOURNE.lng, MELBOURNE.lat] },
   })}\n`);
   t.after(() => fs.rmSync(file, { force: true }));
 
   const elements = await osm.loadElements(file);
-  const records = osm.buildRecords(elements, { state: 'VIC', date: IMPORT_DATE });
+  const records = osm.buildRecords(elements, { state: 'VIC', boundary: VIC_BOUNDARY });
 
   assert.equal(records.length, 1);
   assert.equal(records[0].source_id, 'node/1001');
@@ -196,7 +266,7 @@ function acncRow(overrides = {}) {
     town_city: 'Brunswick',
     postcode: '3056',
     address_line_1: '1 Hope Street',
-    charity_purpose: 'Advancing social or public welfare',
+    advancing_social_or_public_welfare: 'Y',
     ...overrides,
   };
 }
@@ -205,7 +275,7 @@ test('the ACNC importer keeps only Victorian social-welfare charities', () => {
   const built = acnc.buildRecords([
     acncRow(),
     acncRow({ abn: '2', state: 'NSW' }),
-    acncRow({ abn: '3', charity_purpose: 'Advancing education' }),
+    acncRow({ abn: '3', advancing_social_or_public_welfare: '' }),
     acncRow({ abn: '4', charity_name: 'Sunrise Aged Care' }),
     acncRow({ abn: '5', charity_size: 'Small' }),
     acncRow({ abn: '6', website: '' }),
@@ -217,20 +287,44 @@ test('the ACNC importer keeps only Victorian social-welfare charities', () => {
   assert.equal(built.records[0].source, 'ACNC');
   assert.equal(built.records[0].source_id, '11111111111');
   assert.equal(built.records[0].state, 'VIC');
+  assert.equal(built.records[0].licence, 'CC BY 3.0 AU');
+  assert.equal(built.records[0].credit, ACNC_CREDIT);
 });
 
-test('the ACNC importer matches social welfare by the purpose column, not loose words', () => {
-  // The purpose column is not the exact ACNC social-welfare purpose.
-  const loosePurpose = acnc.buildRecords([
-    acncRow({ abn: '9', charity_purpose: 'Advancing health and welfare services' }),
-  ], { state: 'VIC' });
-  assert.equal(loosePurpose.records.length, 0);
-
-  // "Welfare" appears in the name, but the purpose column says otherwise.
+test('the ACNC importer reads the welfare flag column, not loose words', () => {
+  // The word "welfare" elsewhere is not the flag column.
   const looseName = acnc.buildRecords([
-    acncRow({ abn: '10', charity_name: 'Welfare Community Services', charity_purpose: 'Advancing education' }),
+    acncRow({ abn: '9', charity_name: 'Welfare Community Services', advancing_social_or_public_welfare: '' }),
   ], { state: 'VIC' });
   assert.equal(looseName.records.length, 0);
+
+  // A different subtype flagged "Y" does not make the row social welfare.
+  const otherFlag = acnc.buildRecords([
+    acncRow({ abn: '10', advancing_health: 'Y', advancing_social_or_public_welfare: '' }),
+  ], { state: 'VIC' });
+  assert.equal(otherFlag.records.length, 0);
+
+  // Lower-case "y" is accepted, and the column name is matched loosely.
+  const lowerY = acnc.buildRecords([
+    acncRow({ abn: '11', advancing_social_or_public_welfare: 'y' }),
+  ], { state: 'VIC' });
+  assert.equal(lowerY.records.length, 1);
+});
+
+test('the ACNC importer reads the welfare flag from a sample CSV', () => {
+  const csv = [
+    'Charity Name,Charity Size,Website,State,Town/City,Postcode,Address Line 1,Advancing social or public welfare',
+    'Brunswick Community Care,Medium,https://example.org/care,VIC,Brunswick,3056,1 Hope Street,Y',
+    'Coburg Neighbourhood Pantry,Medium,https://example.org/coburg,VIC,Coburg,3058,2 Hope Street,',
+    'Sydney Welfare Services,Medium,https://example.org/syd,NSW,Sydney,2000,3 Hope Street,Y',
+  ].join('\n');
+
+  const built = acnc.buildRecords(parseCsv(csv), { state: 'VIC' });
+
+  assert.equal(built.records.length, 1);
+  assert.equal(built.skipped, 2);
+  assert.equal(built.records[0].name, 'Brunswick Community Care');
+  assert.equal(built.records[0].state, 'VIC');
 });
 
 test('a Victorian ACNC charity is imported and a re-run keeps its identity', (t) => {
@@ -244,6 +338,7 @@ test('a Victorian ACNC charity is imported and a re-run keeps its identity', (t)
   const row = db.prepare("SELECT * FROM listings WHERE source = 'ACNC'").get();
   assert.equal(row.source_id, '11111111111');
   assert.equal(row.website, 'https://example.org/care');
+  assert.equal(row.credit, ACNC_CREDIT);
 
   const rerun = importRecords(db, records, acnc.IMPORT_OPTIONS);
   assert.equal(rerun.created, 0);
