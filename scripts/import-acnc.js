@@ -13,6 +13,10 @@
  *   npm run import:acnc -- data/acnc-register.csv --state VIC
  *
  * Set ACNC_CSV to point at the register without passing the path.
+ * The register has no coordinates, so each row is placed from its suburb and
+ * postcode and is dropped when that point falls outside the official state
+ * polygon. Like the OSM importer it reads STATE_BOUNDARY_GEOJSON and refuses to
+ * run without it (there is no rectangular fallback).
  * Inserts new rows, updates unclaimed rows by source+source_id, never changes
  * source/source_id or coordinates that are already set, never touches claimed
  * rows and never deletes anything.
@@ -24,14 +28,26 @@ const { parseCsv } = require('../src/lib/csv');
 const { importRecords } = require('../src/lib/import');
 const { slugify } = require('../src/lib/slug');
 const { normalizeWebsite } = require('../src/lib/validate');
+const { loadAuLocations, approxCoord } = require('../src/lib/auLocations');
+// The OSM importer owns the Victoria boundary helpers; the ACNC importer reuses
+// the same polygon test so both sources share one definition of "in state".
+const osm = require('./import-osm');
 
 const SOURCE = 'ACNC';
 const LICENCE = 'CC BY 3.0 AU';
-const CREDIT = 'Contains information from the ACNC Charity Register, licensed under CC BY 3.0 AU';
+/** The exact credit line the existing live ACNC rows use. */
+const CREDIT = 'Australian Charities and Not-for-profits Commission, Australian Government, ' +
+  'ACNC Register of Australian charities, sourced 2 December 2026, ' +
+  'https://data.gov.au/data/dataset/acnc-register, licensed under Creative Commons ' +
+  'Attribution 3.0 Australia (CC BY 3.0 AU).';
 const DEFAULT_STATE = (process.env.IMPORT_STATE || 'VIC').toUpperCase();
 
-/** On an existing row only these fields may be refreshed from the register. */
-const UPDATE_FIELDS = ['name', 'website'];
+/**
+ * On an existing row no field may be overwritten. Existing rows keep the real
+ * spelling of their name (the register shouts in upper case) and their original
+ * website, and are only ever filled in where they are still empty.
+ */
+const UPDATE_FIELDS = [];
 const IMPORT_OPTIONS = { trusted: true, updateFields: UPDATE_FIELDS, matchScope: 'source_id' };
 
 const SKIP_TERMS = [
@@ -39,6 +55,10 @@ const SKIP_TERMS = [
   'assisted living', 'hostel', 'shelter', 'refuge',
   'school', 'college', 'university', 'church', 'parish', 'ministry',
   'congregation', 'po box', 'p.o. box',
+  // Sensitive services - the same safety list the OSM importer uses.
+  'domestic violence', 'family violence', 'orange door', 'safe house',
+  'rehab', 'rehabilitation', 'detox', 'disability accommodation', 'outreach',
+  'sexual assault',
 ];
 
 const SIZE_RE = /size|^tier$/;
@@ -142,6 +162,8 @@ function shouldSkip(text) {
 
 function buildRecords(rows, args = {}) {
   const state = String(args.state || DEFAULT_STATE).toUpperCase();
+  const boundary = Array.isArray(args.boundary) && args.boundary.length > 0 ? args.boundary : null;
+  const lookup = args.lookup || null;
   const used = new Set();
   const records = [];
   let skipped = 0;
@@ -185,7 +207,7 @@ function buildRecords(rows, args = {}) {
     while (used.has(sourceId)) { sourceId = `${rawId}-${suffix}`; suffix += 1; }
     used.add(sourceId);
 
-    records.push({
+    const record = {
       name,
       type: typeFromText(name),
       address,
@@ -199,10 +221,48 @@ function buildRecords(rows, args = {}) {
       source_id: sourceId,
       licence: LICENCE,
       credit: CREDIT,
-    });
+    };
+
+    // The register carries no coordinates. When a boundary and a centroid lookup
+    // are supplied, place the row from its suburb/postcode, and drop it if that
+    // point falls outside the state polygon. This is a safety net: the register's
+    // own state column already limits rows to VIC, but a postcode or suburb
+    // collision could still land outside the state line.
+    if (boundary && lookup) {
+      const hit = approxCoord(lookup, { suburb: record.suburb, state: record.state, postcode: record.postcode });
+      if (hit) {
+        if (!osm.inBoundary(hit.lat, hit.lng, boundary)) { skipped += 1; continue; }
+        record.lat = hit.lat;
+        record.lng = hit.lng;
+        record.location_accuracy = 'approximate';
+      }
+    }
+
+    records.push(record);
   }
 
   return { records, skipped };
+}
+
+/**
+ * Resolve the required state boundary. The register has no coordinates, so we
+ * only keep a row once its suburb/postcode point is confirmed to sit inside the
+ * official state polygon - and there is no rectangular fallback. Returns
+ * { boundary } on success or { error } with a clear reason.
+ */
+function resolveBoundary(env = process.env) {
+  const file = env.STATE_BOUNDARY_GEOJSON;
+  if (!file) {
+    return {
+      error: 'STATE_BOUNDARY_GEOJSON is not set. Point it at the official ' +
+        'Victoria boundary GeoJSON file (a real polygon). Refusing to run without a ' +
+        'boundary: the old rectangular fallback imported places from southern NSW and the ACT.',
+    };
+  }
+  if (!fs.existsSync(file)) return { error: `STATE_BOUNDARY_GEOJSON file not found: ${file}` };
+  const boundary = osm.loadBoundary(file);
+  if (boundary.length === 0) return { error: `STATE_BOUNDARY_GEOJSON has no polygon: ${file}` };
+  return { boundary };
 }
 
 function main() {
@@ -213,8 +273,18 @@ function main() {
     return;
   }
 
+  const resolved = resolveBoundary();
+  if (resolved.error) {
+    console.error(resolved.error);
+    process.exitCode = 1;
+    return;
+  }
+  const boundary = resolved.boundary;
+  const boundaryFile = process.env.STATE_BOUNDARY_GEOJSON;
+  const lookup = loadAuLocations();
+
   const rows = parseCsv(fs.readFileSync(args.file, 'utf8'));
-  const built = buildRecords(rows, args);
+  const built = buildRecords(rows, { ...args, boundary, lookup });
   const records = args.limit > 0 ? built.records.slice(0, args.limit) : built.records;
 
   const db = openDatabase();
@@ -222,6 +292,7 @@ function main() {
   db.close();
 
   console.log(`\n${report.dryRun ? 'DRY RUN (nothing saved)' : 'IMPORT'}: ${args.file} (ACNC, ${args.state})`);
+  console.log(`  boundary         : ${boundaryFile} (${boundary.length} polygon${boundary.length === 1 ? '' : 's'})`);
   console.log(`  rows read        : ${rows.length}`);
   console.log(`  kept as listings : ${built.records.length} (filtered out ${built.skipped})`);
   console.log(`  inserted         : ${report.created}`);
@@ -242,6 +313,7 @@ module.exports = {
   UPDATE_FIELDS,
   IMPORT_OPTIONS,
   WELFARE_FLAG_KEY,
+  SKIP_TERMS,
   parseArgs,
   normState,
   colKey,
@@ -249,6 +321,7 @@ module.exports = {
   hasWelfareFlag,
   typeFromText,
   shouldSkip,
+  resolveBoundary,
   buildRecords,
   main,
 };

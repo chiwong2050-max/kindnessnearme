@@ -164,6 +164,7 @@ const SKIP_NAME_RE = new RegExp([
   'nursing', 'aged care', 'retirement', 'group home', 'assisted living',
   'shelter', 'refuge', 'domestic violence', 'family violence', 'orange door',
   'safe house', 'rehab', 'rehabilitation', 'detox', 'disability accommodation',
+  'outreach',
 ].join('|'), 'i');
 
 /** Which of our place types does this OSM element match? Returns null to skip. */
@@ -173,10 +174,19 @@ function classify(tags) {
   if (String(tags.access || '').toLowerCase() === 'private') return null;
 
   const name = String(tags.name || '');
+  const amenity = String(tags.amenity || '').toLowerCase();
   const socialFacility = String(tags.social_facility || '').toLowerCase();
 
   // Safety: never list aged care, shelters or refuges.
   if (SKIP_NAME_RE.test(name)) return null;
+
+  // An "amenity=social_facility" with no social_facility value, or a value of
+  // "outreach"/"welfare", is not a place we list. This is what let an outreach
+  // centre through when its name happened to say "neighbourhood house".
+  if (amenity === 'social_facility' &&
+      (socialFacility === '' || socialFacility === 'outreach' || socialFacility === 'welfare')) {
+    return null;
+  }
 
   // A known social_facility value always wins; an unknown one falls through and
   // is skipped (only the keep list is allowed).
