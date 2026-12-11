@@ -50,7 +50,8 @@ router.get('/llms.txt', (req, res) => {
     `# ${config.SITE_NAME}`,
     '',
     `> ${config.CHARITY_LINE} A free, mobile-first directory and map of real places and groups ` +
-      'where kindness happens near you, starting in Australia with Melbourne as the first city focus.',
+      'where kindness happens, wherever you are in the world. KindnessNearMe is a worldwide ' +
+      'community directory, not tied to any one city.',
     '',
     'KindnessNearMe lists food banks, community meals, op shops, community centres, neighbourhood ' +
       'houses, seniors and loneliness programs, volunteer groups, charities and community cafes. ' +
@@ -59,7 +60,7 @@ router.get('/llms.txt', (req, res) => {
       'before they appear.',
     '',
     '## Main pages',
-    `- [Home](${origin}/): what the site is, and places near Melbourne.`,
+    `- [Home](${origin}/): what the site is, and featured places around the world.`,
     `- [I want to help](${origin}/help): browse and filter places by type.`,
     `- [Near me](${origin}/near): find places near your location or a suburb or postcode.`,
     `- [Add a place or group](${origin}/add): add a real place or group. No account is needed.`,

@@ -7,7 +7,7 @@ const config = require('../config');
 const { sortByDistance, parseCoord } = require('../lib/geo');
 const { searchPublished } = require('../lib/search');
 const { hashIp } = require('../lib/session');
-const { melbourneDate } = require('../data/kindnessIdeas');
+const { utcDate } = require('../data/kindnessIdeas');
 const { TYPES } = require('../lib/types');
 
 const router = express.Router();
@@ -78,7 +78,7 @@ router.post('/api/kindness', (req, res) => {
     });
   }
 
-  const day = melbourneDate();
+  const day = utcDate();
   const result = dbApi.recordKindnessTap(db, hashIp(ip), day, KINDNESS_TAPS_PER_DAY);
   if (!result.allowed) {
     return res.status(429).json({

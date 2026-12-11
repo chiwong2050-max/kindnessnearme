@@ -125,6 +125,10 @@ test('llms.txt describes the site and its key pages', async (t) => {
   assert.match(res.text, /kindnessnearme\.org\/help/);
   assert.match(res.text, /kindnessnearme\.org\/about/);
   assert.match(res.text, /not a registered charity/);
+  // The site is described as worldwide, not focused on one city.
+  assert.match(res.text, /worldwide/i);
+  assert.match(res.text, /featured places around the world/i);
+  assert.doesNotMatch(res.text, /Melbourne/);
 });
 
 test('robots.txt opens public pages to AI bots but keeps search, filter and API out', async (t) => {

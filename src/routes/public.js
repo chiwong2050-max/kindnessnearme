@@ -18,12 +18,30 @@ function metresAway(rows, lat, lng) {
   return sortByDistance(rows, lat, lng);
 }
 
-/** Places near the default Melbourne view, used before anyone shares a location. */
+/**
+ * Featured places shown on the home page before anyone shares a location.
+ * A round-robin across countries so the page shows a mix of places around the
+ * world rather than only the places closest to one city.
+ */
 function defaultPreview(db, limit = 6) {
-  const rows = dbApi.listPublished(db, { country: 'AU' }).filter(
+  const rows = dbApi.listPublished(db).filter(
     (row) => Number.isFinite(row.lat) && Number.isFinite(row.lng)
   );
-  return metresAway(rows, config.DEFAULT_CENTER.lat, config.DEFAULT_CENTER.lng).slice(0, limit);
+  const byCountry = new Map();
+  for (const row of rows) {
+    const code = row.country || 'AU';
+    if (!byCountry.has(code)) byCountry.set(code, []);
+    byCountry.get(code).push(row);
+  }
+  const groups = [...byCountry.values()];
+  const picked = [];
+  for (let i = 0; picked.length < limit && groups.some((group) => group.length > i); i += 1) {
+    for (const group of groups) {
+      if (picked.length >= limit) break;
+      if (group[i]) picked.push(group[i]);
+    }
+  }
+  return picked;
 }
 
 /* ------------------------------- Home ------------------------------- */
@@ -42,7 +60,7 @@ router.get('/', (req, res) => {
     },
     structuredData: [
       sd.breadcrumbsForPath('/', config.SITE_ORIGIN),
-      sd.itemList({ name: 'Places near Melbourne', origin: config.SITE_ORIGIN, items: preview }),
+      sd.itemList({ name: 'Featured places around the world', origin: config.SITE_ORIGIN, items: preview }),
     ],
     idea: todayIdea(),
     preview,

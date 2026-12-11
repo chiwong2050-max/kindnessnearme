@@ -2,7 +2,7 @@
 
 /**
  * Curated, family-safe, everyday kindness ideas.
- * One is shown per day (Australia/Melbourne time).
+ * One is shown per day (UTC), the same day for everyone around the world.
  * Nothing here asks anyone to visit a stranger's home, give a stranger a lift,
  * or provide personal care to someone they do not already know.
  */
@@ -87,22 +87,14 @@ const IDEAS = [
   'Save a recipe or gardening tip and pass it on to a friend.',
 ];
 
-const MELBOURNE_TZ = 'Australia/Melbourne';
-
-/** YYYY-MM-DD in Australia/Melbourne. */
-function melbourneDate(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: MELBOURNE_TZ,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date);
-  return parts;
+/** YYYY-MM-DD in UTC. */
+function utcDate(date = new Date()) {
+  return date.toISOString().slice(0, 10);
 }
 
 /** Stable index into IDEAS for a given day, so everyone sees the same idea. */
 function ideaForDate(date = new Date()) {
-  const key = melbourneDate(date);
+  const key = utcDate(date);
   let hash = 0;
   for (let i = 0; i < key.length; i += 1) {
     hash = (hash * 31 + key.charCodeAt(i)) % 100000;
@@ -115,4 +107,4 @@ function todayIdea(date = new Date()) {
   return ideaForDate(date).text;
 }
 
-module.exports = { IDEAS, MELBOURNE_TZ, melbourneDate, ideaForDate, todayIdea };
+module.exports = { IDEAS, utcDate, ideaForDate, todayIdea };

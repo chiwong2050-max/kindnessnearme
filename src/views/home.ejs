@@ -28,14 +28,14 @@
   <h2>One small kindness today</h2>
   <div class="idea-card">
     <p class="idea-text"><%= idea %></p>
-    <p class="muted">Today&rsquo;s idea is the same for everyone, and it changes each day (Melbourne time).</p>
+    <p class="muted">Today&rsquo;s idea is the same for everyone, and it changes each day (UTC).</p>
     <a class="btn btn-small" href="/impact">Tell us you did something kind</a>
   </div>
 </section>
 
 <section class="wrap section">
   <div class="section-head">
-    <h2>Places near Melbourne</h2>
+    <h2>Featured places around the world</h2>
     <a class="link-more" href="/near">See all near me &rsaquo;</a>
   </div>
   <% if (preview.length === 0) { %>
@@ -55,7 +55,6 @@
         </li>
       <% }); %>
     </ul>
-    <p class="muted">Distances are measured from central Melbourne until you use Near me.</p>
   <% } %>
 </section>
 
