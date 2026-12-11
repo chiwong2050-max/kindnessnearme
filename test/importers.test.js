@@ -459,3 +459,103 @@ test('the ACNC importer needs the same Victoria boundary as the OSM importer', (
   assert.equal(resolved.boundary.length, 1);
   assert.equal(osm.inBoundary(MELBOURNE.lat, MELBOURNE.lng, resolved.boundary), true);
 });
+
+test('the ACNC importer builds the address from Address_Line_1, never Address_Type', () => {
+  const built = acnc.buildRecords([
+    acncRow({
+      address_type: 'Business',
+      address_line_1: '12 Smith Street',
+      address_line_2: 'Level 3',
+      address_line_3: 'Suite 4',
+    }),
+  ], { state: 'VIC' });
+
+  assert.equal(built.records.length, 1);
+  assert.equal(built.records[0].address, '12 Smith Street, Level 3, Suite 4');
+  assert.ok(!/business/i.test(built.records[0].address), 'the Address_Type value must never be the address');
+});
+
+test('the ACNC importer drops a charity with a PO box or no street address', () => {
+  const built = acnc.buildRecords([
+    acncRow({ abn: '41', charity_name: 'Caring Hearts', address_line_1: 'PO Box 123' }),
+    acncRow({ abn: '42', charity_name: 'Kind Souls', address_line_1: 'Locked Bag 7' }),
+    acncRow({ abn: '43', charity_name: 'Good Works', address_line_1: '' }),
+  ], { state: 'VIC' });
+
+  assert.equal(built.records.length, 0);
+  assert.equal(built.skipped, 3);
+});
+
+test('the ACNC importer skips women\u2019s, housing, homelessness and disability services', () => {
+  const built = acnc.buildRecords([
+    acncRow({ abn: '51', charity_name: "Elizabeth Morgan House Aboriginal Women's Services Inc" }),
+    acncRow({ abn: '52', charity_name: "Women's Legal Service Victoria" }),
+    acncRow({ abn: '53', charity_name: 'Wombat Housing Support Services Limited' }),
+    acncRow({ abn: '54', charity_name: 'Summer Housing Impact SDA Trust' }),
+    acncRow({ abn: '55', charity_name: 'Disability Housing Limited' }),
+    acncRow({ abn: '56', charity_name: 'Southern Stay Disability Services Incorporated' }),
+    acncRow({ abn: '57', charity_name: 'The Victorian Homeless Fund Ltd' }),
+    acncRow({ abn: '58', charity_name: 'Alcohol and Drug Foundation Inc' }),
+    acncRow({ abn: '59', charity_name: 'Action For More Independence & Dignity In Accommodation' }),
+    acncRow({ abn: '60', charity_name: 'The Trustee for The Smith Family Trust' }),
+  ], { state: 'VIC' });
+
+  assert.equal(built.records.length, 0);
+  assert.equal(built.skipped, 10);
+});
+
+test('the ACNC importer also skips a sensitive service named only in the purpose text', () => {
+  const built = acnc.buildRecords([
+    acncRow({ abn: '71', charity_name: 'Hopetoun Community Support', purpose: 'Family violence refuge services' }),
+  ], { state: 'VIC' });
+
+  assert.equal(built.records.length, 0);
+  assert.equal(built.skipped, 1);
+});
+
+test('the ACNC importer title-cases an ALL-UPPERCASE name and keeps apostrophes right', () => {
+  const built = acnc.buildRecords([
+    acncRow({ abn: '61', charity_name: 'BRUNSWICK COMMUNITY CARE' }),
+    acncRow({ abn: '62', charity_name: "ST MARY'S COMMUNITY KITCHEN" }),
+  ], { state: 'VIC' });
+
+  assert.equal(built.records.length, 2);
+  assert.equal(built.records[0].name, 'Brunswick Community Care');
+  assert.equal(built.records[1].name, "St Mary's Community Kitchen");
+});
+
+test('a re-run leaves an existing ACNC row byte-for-byte unchanged in every column', (t) => {
+  const { db, close } = makeApp();
+  t.after(close);
+
+  // An existing row with an empty location_accuracy, exactly the shape the
+  // copy run filled in on four live rows.
+  db.prepare(
+    'INSERT INTO listings (slug, name, type, address, suburb, state, postcode, country, website, ' +
+    'source, source_url, source_id, licence, credit, status, location_accuracy, last_updated) ' +
+    'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+  ).run(
+    'brunswick-community-care', 'Brunswick Community Care', 'community_centre', '1 Hope Street',
+    'Brunswick', 'VIC', '3056', 'AU', 'https://example.org/care',
+    'ACNC', 'https://www.acnc.gov.au/charity/charities', '11111111111', 'CC BY 3.0 AU', ACNC_CREDIT,
+    'published', null, '2026-12-02'
+  );
+  const before = db.prepare("SELECT * FROM listings WHERE source = 'ACNC'").get();
+
+  // The re-run would geocode the row, so its record carries lat/lng and a
+  // location_accuracy the existing row does not have.
+  const records = acnc.buildRecords([
+    acncRow({ town_city: 'Brunswick', postcode: '3056' }),
+  ], { state: 'VIC', boundary: VIC_BOUNDARY, lookup: STUB_LOOKUP }).records;
+  assert.equal(records[0].location_accuracy, 'approximate');
+
+  const report = importRecords(db, records, acnc.IMPORT_OPTIONS);
+  assert.equal(report.created, 0);
+  assert.equal(report.updated, 0);
+
+  const after = db.prepare("SELECT * FROM listings WHERE source = 'ACNC'").get();
+  assert.equal(after.location_accuracy, null, 'an empty column stays empty on an existing row');
+  assert.equal(after.lat, null);
+  assert.deepEqual(after, before, 'every column of an existing row is unchanged');
+  assert.equal(countRows(db), 1);
+});

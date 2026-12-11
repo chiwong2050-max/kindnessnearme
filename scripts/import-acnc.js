@@ -3,23 +3,30 @@
 /**
  * Import the ACNC Charity Register CSV.
  *
- * Keeps medium and large charities that have a website and whose
- * "Advancing social or public welfare" flag column is "Y", in the configured
- * state (IMPORT_STATE, default VIC). Skips aged care, schools, churches, PO
- * boxes and anything without that welfare flag.
+ * Applies the same curated filter the live rows were built with: keeps medium
+ * and large charities that have a website and whose "Advancing social or public
+ * welfare" flag column is "Y", in the configured state (IMPORT_STATE, default
+ * VIC). Drops aged care, schools, churches, religion-only rows, PO boxes,
+ * anything without a real street address, and any sensitive service (family
+ * violence, women's services, housing, disability accommodation, alcohol and
+ * drug services and so on) - matched on the charity name and the register's own
+ * purpose and beneficiary text.
  *
  *   npm run import:acnc -- data/acnc-register.csv
  *   npm run import:acnc -- data/acnc-register.csv --dry-run --limit 200
  *   npm run import:acnc -- data/acnc-register.csv --state VIC
  *
  * Set ACNC_CSV to point at the register without passing the path.
+ * The address is built from Address_Line_1/2/3 only (never Address_Type, which
+ * is a category such as "Business"), and an ALL-UPPERCASE name is title-cased.
  * The register has no coordinates, so each row is placed from its suburb and
  * postcode and is dropped when that point falls outside the official state
  * polygon. Like the OSM importer it reads STATE_BOUNDARY_GEOJSON and refuses to
  * run without it (there is no rectangular fallback).
- * Inserts new rows, updates unclaimed rows by source+source_id, never changes
- * source/source_id or coordinates that are already set, never touches claimed
- * rows and never deletes anything.
+ * Existing rows are never modified: not their name, their website, their
+ * location_accuracy or any other column. New rows are inserted; nothing is ever
+ * deleted or overwritten, no claimed row is ever touched, and coordinates that
+ * are already set are never moved.
  */
 const fs = require('fs');
 
@@ -43,23 +50,57 @@ const CREDIT = 'Australian Charities and Not-for-profits Commission, Australian 
 const DEFAULT_STATE = (process.env.IMPORT_STATE || 'VIC').toUpperCase();
 
 /**
- * On an existing row no field may be overwritten. Existing rows keep the real
- * spelling of their name (the register shouts in upper case) and their original
- * website, and are only ever filled in where they are still empty.
+ * Existing rows are left exactly as they were stored: an ACNC import may add a
+ * new charity but must never modify one that is already on the site. An empty
+ * field allowlist plus fillEmptyFields:false means a matched row is not written
+ * at all - its name spelling, website, location_accuracy and every other column
+ * stay byte-for-byte the same.
  */
 const UPDATE_FIELDS = [];
-const IMPORT_OPTIONS = { trusted: true, updateFields: UPDATE_FIELDS, matchScope: 'source_id' };
+const IMPORT_OPTIONS = {
+  trusted: true,
+  updateFields: UPDATE_FIELDS,
+  matchScope: 'source_id',
+  fillEmptyFields: false,
+};
 
+/**
+ * A name or purpose mentioning any of these is never listed. Matched against
+ * the charity name AND the register's own purpose/beneficiary text, so a
+ * sensitive service is caught even when its name looks harmless.
+ */
 const SKIP_TERMS = [
+  // Aged care and the institutions we deliberately keep off the map.
   'aged care', 'nursing home', 'nursing', 'retirement', 'group home',
   'assisted living', 'hostel', 'shelter', 'refuge',
   'school', 'college', 'university', 'church', 'parish', 'ministry',
   'congregation', 'po box', 'p.o. box',
-  // Sensitive services - the same safety list the OSM importer uses.
+  // Safety list shared with the OSM importer.
   'domestic violence', 'family violence', 'orange door', 'safe house',
   'rehab', 'rehabilitation', 'detox', 'disability accommodation', 'outreach',
   'sexual assault',
+  // Sensitive services seen in the 11 Dec 2026 copy run: family-violence,
+  // women's, disability/homeless housing and alcohol and drug services.
+  "women's service", "women's health", "women's legal", 'aboriginal women',
+  'housing', 'accommodation', 'disability service',
+  'supported independent living', 'homeless', 'alcohol', 'mental health service',
+  'youth foundation',
 ];
+
+/** Word-boundary terms a plain substring test would over- or under-match. */
+const EXCLUDE_RE = /\bsda\b|\bdrugs?\b/i;
+
+/** "The Trustee for ..." names are bare trusts, not places. */
+const TRUSTEE_RE = /^the trustee for\b/i;
+
+/** Column keys that carry the register's own purpose / beneficiary text. */
+const PURPOSE_RE = /purpose|beneficiar|activit|sub-?type|sub-?category|description|program/i;
+
+/** The register marks a religious purpose with this flag column. */
+const RELIGION_FLAG_KEY = 'advancingreligion';
+
+/** PO boxes, locked bags and GPO boxes are not real street addresses. */
+const PO_BOX_RE = /\bp\.?\s*o\.?\s*box\b|locked bag|\bg\.?p\.?o\.?\s*box\b/i;
 
 const SIZE_RE = /size|^tier$/;
 const NAME_RE = /charity.*name|legal.*name|^name$|^organisation$|^organization$/;
@@ -68,7 +109,6 @@ const SUBURB_RE = /town|suburb|locality|^city$/;
 const STATE_RE = /^state$|^state_?code$/;
 const POSTCODE_RE = /postcode|post_?code|^post_?cd$/;
 const ABN_RE = /^abn$|australian_business_number/;
-const ADDRESS_RE = /address|^po_?box$|postal/;
 
 /**
  * The register has one Y/blank column per purpose subtype, not a single purpose
@@ -113,7 +153,11 @@ function firstKey(row, pattern) {
 }
 
 function normaliseText(value) {
-  return String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** Normalise a state name or code to its two/three letter code. */
@@ -155,9 +199,76 @@ function typeFromText(text) {
   return 'charity';
 }
 
+/**
+ * True when a name (or the register's own purpose/beneficiary text) names a
+ * service we never list. Covers the curated term list, the word-boundary terms
+ * that a substring test would mis-handle, and bare "The Trustee for" trusts.
+ */
 function shouldSkip(text) {
   const value = normaliseText(text);
+  if (!value) return false;
+  if (TRUSTEE_RE.test(value)) return true;
+  if (EXCLUDE_RE.test(value)) return true;
   return SKIP_TERMS.some((term) => value.includes(term));
+}
+
+/** The register's own free-text purpose / beneficiary values, joined. */
+function purposeText(row) {
+  const parts = [];
+  for (const [key, value] of Object.entries(row)) {
+    if (!PURPOSE_RE.test(key)) continue;
+    const text = String(value === undefined || value === null ? '' : value).trim();
+    if (text) parts.push(text);
+  }
+  return parts.join(' ');
+}
+
+/**
+ * Build the street address from Address_Line_1/2/3 only. Address_Type is a
+ * category ("Business") whose column name also matches /address/, and using it
+ * as the address is what produced 290 rows of address = "Business".
+ */
+function streetAddress(row) {
+  return ['addressline1', 'addressline2', 'addressline3']
+    .map((col) => {
+      const value = cellByCol(row, col);
+      return String(value === undefined || value === null ? '' : value).trim();
+    })
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** True when a flag column is exactly "Y". */
+function flagIsY(row, normalizedKey) {
+  const value = cellByCol(row, normalizedKey);
+  return String(value === undefined || value === null ? '' : value).trim().toUpperCase() === 'Y';
+}
+
+/**
+ * A row that advances religion and nothing else is not a place we list. The
+ * welfare-flag requirement already excludes most of these; this makes the
+ * curated "not religion-only" rule explicit.
+ */
+function religionOnly(row) {
+  if (!flagIsY(row, RELIGION_FLAG_KEY)) return false;
+  return !Object.keys(row).some((key) => {
+    const normalized = colKey(key);
+    if (normalized === RELIGION_FLAG_KEY) return false;
+    if (!normalized.startsWith('advancing')) return false;
+    return flagIsY(row, normalized);
+  });
+}
+
+/**
+ * Title-case a name, but only when it is ALL upper case (the register shouts).
+ * Apostrophes stay inside the word, so "WOMEN'S" becomes "Women's".
+ */
+function titleCaseName(name) {
+  const text = String(name || '');
+  if (text === '' || text !== text.toUpperCase()) return text;
+  return text
+    .toLowerCase()
+    .replace(/(^|[\s\-/().&])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
 }
 
 function buildRecords(rows, args = {}) {
@@ -184,11 +295,17 @@ function buildRecords(rows, args = {}) {
     // Social welfare is a flag column ("Y"), not a free-text purpose field.
     if (!hasWelfareFlag(row)) { skipped += 1; continue; }
 
-    const addressKey = firstKey(row, ADDRESS_RE);
-    const address = addressKey ? String(row[addressKey] || '').trim() : '';
-    if (/p\.?o\.?\s*box/i.test(address)) { skipped += 1; continue; }
+    // A row that advances religion and nothing else is not a place we list.
+    if (religionOnly(row)) { skipped += 1; continue; }
 
-    if (shouldSkip(`${name} ${address}`)) { skipped += 1; continue; }
+    // The address must come from the real street lines, never Address_Type, and
+    // a PO box / locked bag / GPO box is not a place we can show on a map.
+    const address = streetAddress(row);
+    if (!address || PO_BOX_RE.test(address)) { skipped += 1; continue; }
+
+    // Skip sensitive services, matched on the name and the register's own
+    // purpose / beneficiary text.
+    if (shouldSkip(`${name} ${purposeText(row)}`)) { skipped += 1; continue; }
 
     const stateKey = firstKey(row, STATE_RE);
     const rowState = normState(stateKey ? row[stateKey] : '');
@@ -198,18 +315,19 @@ function buildRecords(rows, args = {}) {
     const postcodeKey = firstKey(row, POSTCODE_RE);
     const abnKey = firstKey(row, ABN_RE);
 
+    const displayName = titleCaseName(name);
     const suburb = suburbKey ? String(row[suburbKey] || '').trim() : '';
     const rawId = abnKey && String(row[abnKey] || '').trim()
       ? String(row[abnKey]).trim()
-      : slugify(`${name} ${suburb}`);
+      : slugify(`${displayName} ${suburb}`);
     let sourceId = rawId;
     let suffix = 2;
     while (used.has(sourceId)) { sourceId = `${rawId}-${suffix}`; suffix += 1; }
     used.add(sourceId);
 
     const record = {
-      name,
-      type: typeFromText(name),
+      name: displayName,
+      type: typeFromText(displayName),
       address,
       suburb,
       state: rowState,
@@ -314,6 +432,7 @@ module.exports = {
   IMPORT_OPTIONS,
   WELFARE_FLAG_KEY,
   SKIP_TERMS,
+  EXCLUDE_RE,
   parseArgs,
   normState,
   colKey,
@@ -321,6 +440,10 @@ module.exports = {
   hasWelfareFlag,
   typeFromText,
   shouldSkip,
+  purposeText,
+  streetAddress,
+  religionOnly,
+  titleCaseName,
   resolveBoundary,
   buildRecords,
   main,

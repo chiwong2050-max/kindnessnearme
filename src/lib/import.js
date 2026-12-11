@@ -91,6 +91,12 @@ function importRecords(db, records, options = {}) {
   const overwritableFields = Array.isArray(options.updateFields)
     ? new Set(options.updateFields)
     : null;
+  // When false, an import must not modify a row that already exists at all -
+  // not even to fill an empty column. The ACNC importer uses this so a re-run
+  // leaves every existing row byte-for-byte unchanged.
+  const fillEmptyFields = options.fillEmptyFields === undefined
+    ? true
+    : Boolean(options.fillEmptyFields);
   const makeSlug = makeSlugFactory(db);
   const report = {
     dryRun,
@@ -151,6 +157,14 @@ function importRecords(db, records, options = {}) {
               name: row.name,
               reason: 'matched a place from another source by name and location; left untouched',
             });
+            return;
+          }
+
+          // An importer may require existing rows to be left exactly as stored
+          // (the ACNC importer): fill nothing and change nothing on a row that
+          // already exists.
+          if (!fillEmptyFields) {
+            report.unchanged += 1;
             return;
           }
 
