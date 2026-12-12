@@ -40,6 +40,7 @@ router.get('/robots.txt', (req, res) => {
 
   lines.push(`Sitemap: ${config.SITE_ORIGIN}/sitemap.xml`);
   lines.push(`Sitemap: ${config.SITE_ORIGIN}/sitemap-pages.xml`);
+  lines.push(`Sitemap: ${config.SITE_ORIGIN}/cards/sitemap.xml`);
   res.type('text/plain').send(`${lines.join('\n')}\n`);
 });
 
