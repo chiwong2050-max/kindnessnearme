@@ -15,6 +15,15 @@
     <p class="muted place-approx">Approximate area. This pin comes from the suburb or postcode, not an exact street address.</p>
   <% } %>
 
+  <% if (pieCard) { %>
+    <figure class="pie-side" style="margin:0 0 1rem">
+      <img src="<%= pieCard.side %>" width="800" height="500" loading="lazy" decoding="async"
+           alt="<%= pieCard.alt %>"
+           style="width:100%;height:auto;border-radius:14px;display:block"
+           onerror="this.closest('figure').style.display='none'">
+    </figure>
+  <% } %>
+
   <% if (listing.photo_url) { %>
     <figure class="place-photo">
       <img src="<%= listing.photo_url %>" alt="<%= listing.name %>" loading="lazy" width="640" height="420">

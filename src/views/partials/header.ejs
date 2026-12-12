@@ -16,6 +16,9 @@
   <% if (meta.og && meta.og.description) { %><meta property="og:description" content="<%= meta.og.description %>"><% } %>
   <meta property="og:url" content="<%= canonical %>">
   <% if (meta.og && meta.og.image) { %><meta property="og:image" content="<%= meta.og.image %>"><% } %>
+  <% if (meta.og && meta.og.imageWidth) { %><meta property="og:image:width" content="<%= meta.og.imageWidth %>"><% } %>
+  <% if (meta.og && meta.og.imageHeight) { %><meta property="og:image:height" content="<%= meta.og.imageHeight %>"><% } %>
+  <% if (meta.og && meta.og.twitterImage) { %><meta name="twitter:image" content="<%= meta.og.twitterImage %>"><% } %>
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#1f7a5c">
   <link rel="manifest" href="/static/manifest.webmanifest">

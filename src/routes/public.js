@@ -11,6 +11,7 @@ const { todayIdea, ideaForDate } = require('../data/kindnessIdeas');
 const { validateAddPlaceForm } = require('../lib/validate');
 const { uniqueSlug } = require('../lib/slug');
 const sd = require('../lib/structuredData');
+const pieCards = require('../lib/pieCards');
 
 const router = express.Router();
 
@@ -158,6 +159,12 @@ router.get('/place/:slug', (req, res, next) => {
   const enriched = dbApi.isEnriched(listing);
   const placeUrl = `${config.SITE_ORIGIN}/place/${listing.slug}`;
 
+  // A generated side/header card, only when the worker has rendered one and the
+  // place does not already have its own real photo.
+  const pieCard = listing.photo_url
+    ? null
+    : pieCards.getCard(req.path, `${listing.name} - illustrated header image`);
+
   res.render('place', {
     meta: {
       title: `${listing.name} - ${config.SITE_NAME}`,
@@ -168,7 +175,8 @@ router.get('/place/:slug', (req, res, next) => {
       og: {
         title: listing.name,
         description: listing.description ? listing.description.slice(0, 155) : typeLabel(listing.type),
-        image: listing.photo_url || `${config.SITE_ORIGIN}/static/icon.svg`,
+        image: listing.photo_url || (pieCard ? pieCard.og : `${config.SITE_ORIGIN}/static/icon.svg`),
+        ...(pieCard ? { imageWidth: 1200, imageHeight: 630, twitterImage: pieCard.og } : {}),
         type: 'place',
       },
     },
@@ -181,6 +189,7 @@ router.get('/place/:slug', (req, res, next) => {
       sd.place(listing, { origin: config.SITE_ORIGIN }),
     ],
     listing,
+    pieCard,
     typeLabel: typeLabel(listing.type),
     distance,
     enriched,
