@@ -76,3 +76,13 @@ test('sitemaps contain only enriched, published pages', async (t) => {
   assert.doesNotMatch(country.text, /thin-page/);
   assert.doesNotMatch(country.text, /pending-page/);
 });
+
+test('the page sitemap lists the contact page', async (t) => {
+  const { app, close } = makeApp();
+  t.after(close);
+
+  const res = await request(app).get('/sitemap-pages.xml');
+  assert.equal(res.status, 200);
+  assert.match(res.text, /<loc>https:\/\/kindnessnearme\.org\/contact<\/loc>/);
+  assert.match(res.text, /<loc>https:\/\/kindnessnearme\.org\/privacy<\/loc>/);
+});

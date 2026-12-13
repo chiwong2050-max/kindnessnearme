@@ -13,6 +13,7 @@ const SECTION_NAMES = {
   '/add': 'Add a place',
   '/impact': 'Global impact',
   '/about': 'About',
+  '/contact': 'Contact',
   '/terms': 'Terms of use',
   '/privacy': 'Privacy',
 };

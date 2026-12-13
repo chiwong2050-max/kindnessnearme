@@ -367,7 +367,18 @@ router.get('/privacy', (req, res) => {
   res.render('privacy', {
     meta: {
       title: `Privacy - ${config.SITE_NAME}`,
-      description: 'How KindnessNearMe handles location, the kindness counter and form submissions.',
+      description: 'How KindnessNearMe handles location, the kindness counter, cookies, advertising and form submissions.',
+      robots: 'index,follow',
+      og: null,
+    },
+  });
+});
+
+router.get('/contact', (req, res) => {
+  res.render('contact', {
+    meta: {
+      title: `Contact - ${config.SITE_NAME}`,
+      description: 'How to contact KindnessNearMe about a listing, a correction, or something unsafe.',
       robots: 'index,follow',
       og: null,
     },

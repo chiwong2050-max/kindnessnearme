@@ -30,7 +30,7 @@ test('every public page carries the charity line, the disclaimer and the support
   const { app, close } = makeApp();
   t.after(close);
 
-  for (const path of ['/', '/help', '/near', '/impact', '/add', '/about', '/terms', '/privacy']) {
+  for (const path of ['/', '/help', '/near', '/impact', '/add', '/about', '/contact', '/terms', '/privacy']) {
     const res = await request(app).get(path);
     assert.equal(res.status, 200, `${path} should return 200`);
     assert.match(res.text, /not a registered charity/, `${path} should carry the charity line`);
@@ -86,4 +86,58 @@ test('the help page and the impact page describe a worldwide community directory
   assert.equal(impact.status, 200);
   assert.match(impact.text, /\(UTC\)/);
   assert.doesNotMatch(impact.text, /Melbourne time/);
+});
+
+/** Count the visible words a crawler sees without running any JavaScript. */
+function visibleWords(html) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean).length;
+}
+
+test('the contact page is server-rendered with real, useful detail', async (t) => {
+  const { app, close } = makeApp();
+  t.after(close);
+
+  const res = await request(app).get('/contact');
+  assert.equal(res.status, 200);
+  assert.match(res.text, /<h1>Contact<\/h1>/);
+
+  // At least 150 words are present in the HTML the server sends, with no JS needed.
+  assert.ok(visibleWords(res.text) >= 150, `contact page should have 150+ words, got ${visibleWords(res.text)}`);
+
+  assert.match(res.text, /support@kindnessnearme\.org/);
+  assert.match(res.text, /name of the place or group/i);
+  assert.match(res.text, /country/i);
+  assert.match(res.text, /unsafe/i);
+  // Links to Privacy, About and Terms.
+  assert.match(res.text, /href="\/privacy"/);
+  assert.match(res.text, /href="\/about"/);
+  assert.match(res.text, /href="\/terms"/);
+});
+
+test('the privacy page has an AdSense-ready advertising and cookies section', async (t) => {
+  const { app, close } = makeApp();
+  t.after(close);
+
+  const res = await request(app).get('/privacy');
+  assert.equal(res.status, 200);
+
+  assert.match(res.text, /<h2>Advertising and cookies<\/h2>/);
+  assert.match(res.text, /Google AdSense/);
+  assert.match(res.text, /adssettings\.google\.com/);
+  assert.match(res.text, /aboutads\.info/);
+  assert.match(res.text, /optout\.networkadvertising\.org/);
+  assert.match(res.text, /policies\.google\.com\/technologies\/partner-sites/);
+  assert.match(res.text, /Cookies and similar technologies/);
+  assert.match(res.text, /EEA, UK and Switzerland/);
+  assert.match(res.text, /support@kindnessnearme\.org/);
+  assert.match(res.text, /Last updated/);
+
+  // The old, now-inaccurate blanket claim is gone.
+  assert.doesNotMatch(res.text, /We do not use advertising or tracking cookies/);
 });
