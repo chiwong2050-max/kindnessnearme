@@ -46,6 +46,60 @@ function defaultPreview(db, limit = 6) {
 }
 
 /* ------------------------------- Home ------------------------------- */
+
+/**
+ * Homepage FAQ. The same array drives both the visible HTML on the page and the
+ * FAQPage JSON-LD, so the two always match exactly. Wording is plain English and
+ * only describes features that exist today.
+ */
+const HOME_FAQ = [
+  {
+    question: 'What is KindnessNearMe?',
+    answer:
+      'KindnessNearMe is a free, mobile-first directory and map of real places and groups where ' +
+      'kindness already happens, such as food banks, community meals, op shops, community centres, ' +
+      'neighbourhood houses, seniors\u2019 and loneliness programs, volunteer groups, charities and ' +
+      'community cafes. It is a directory and a map, not a social network that matches strangers with each other.',
+  },
+  {
+    question: 'Is KindnessNearMe a charity?',
+    answer:
+      config.CHARITY_LINE +
+      ' It does not take donations. There is a small \u2615 Support us link in the footer to help ' +
+      'cover hosting costs, which is a tip for upkeep, not a charity donation.',
+  },
+  {
+    question: 'Is it free to use?',
+    answer:
+      'Yes. KindnessNearMe is free to use. There is no account system and no payment, and you do ' +
+      'not need to give your name to use the map or the kindness counter.',
+  },
+  {
+    question: 'How do I find places near me?',
+    answer:
+      'Open the Near me page and share your location, or type a town, city or postcode into the ' +
+      'search box. You can filter results by the type of place you are looking for, such as a ' +
+      'community meal, an op shop or a volunteer group. Results are sorted by distance in ' +
+      'kilometres. Always check opening hours and details with the place directly before you rely on them.',
+  },
+  {
+    question: 'How do I add a place or group?',
+    answer:
+      'Use the Add a place or group form. No account is needed. Please add real places only and ' +
+      'anything you have checked. Every submission is saved as pending and checked by a moderator ' +
+      'before it appears publicly, so the directory stays accurate and family-safe.',
+  },
+  {
+    question: 'Is KindnessNearMe safe to use?',
+    answer:
+      'Yes. KindnessNearMe is family-friendly and does not include adult, dating, gambling or ' +
+      'graphic content. It only lists public places and groups and never suggests visiting a ' +
+      'stranger\u2019s home, giving a stranger a lift, or meeting people privately. For your own ' +
+      'safety, always check details with the place directly and use your own judgment. If ' +
+      'something looks wrong or unsafe, use the Contact page to tell us.',
+  },
+];
+
 router.get('/', (req, res) => {
   const db = req.app.locals.db;
   const preview = defaultPreview(db);
@@ -62,10 +116,12 @@ router.get('/', (req, res) => {
     structuredData: [
       sd.breadcrumbsForPath('/', config.SITE_ORIGIN),
       sd.itemList({ name: 'Featured places around the world', origin: config.SITE_ORIGIN, items: preview }),
+      sd.faqPage(HOME_FAQ),
     ],
     idea: todayIdea(),
     preview,
     types: TYPES,
+    faq: HOME_FAQ,
   });
 });
 

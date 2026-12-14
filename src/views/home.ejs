@@ -67,4 +67,67 @@
   </ul>
 </section>
 
+<section class="wrap section narrow">
+  <h2>What is KindnessNearMe?</h2>
+  <p>
+    KindnessNearMe is a free, mobile-first directory and map of real places and groups where
+    kindness already happens. It lists food banks, community meals, op shops, community centres,
+    neighbourhood houses, seniors&rsquo; and loneliness programs, volunteer groups, charities and
+    community cafes from around the world. Each listing shows what the place does, where it is,
+    when it is open (when we know), and how to get in touch. It is not a social network, it does
+    not match strangers with each other, and it is not a registered charity.
+  </p>
+
+  <h2>How to find or share a kind act near you</h2>
+  <p>
+    To find help or give help, open the <a href="/near">Near me</a> page and share your location,
+    or type a town, city or postcode. You can filter by the kind of place you want &mdash; a
+    community meal, an op shop or a volunteer group, for example. Tap a result to see its full page
+    with source and notes. If you know of a real place or group that is missing, use the
+    <a href="/add">Add a place or group</a> form. No account is needed. Every submission is checked
+    by a moderator before appearing publicly, so the directory stays accurate and family-safe.
+  </p>
+
+  <h2>How to use KindnessNearMe, step by step</h2>
+  <ol>
+    <li><strong>Choose what you need.</strong> Use the buttons at the top of this page, or open <a href="/help">I want to help</a> to browse by type.</li>
+    <li><strong>Find places near you.</strong> On <a href="/near">Near me</a>, share your location or search a place name. Results are sorted by distance in kilometres.</li>
+    <li><strong>Open a listing.</strong> Read what the place offers, its hours, phone, website and notes.</li>
+    <li><strong>Check before you go.</strong> Hours and details can change, so call or check the place&rsquo;s own website first.</li>
+    <li><strong>Add what is missing.</strong> If a real place or group is not listed, add it. Your submission stays private until it is checked.</li>
+    <li><strong>Celebrate small acts.</strong> On <a href="/impact">Global impact</a>, tap the counter when you have done something kind and read today&rsquo;s idea.</li>
+  </ol>
+
+  <h2>Who KindnessNearMe is for</h2>
+  <p>
+    KindnessNearMe is for anyone who wants to find help, give help, or simply be kinder in their
+    neighbourhood: people looking for a meal or a food bank, people who want to volunteer,
+    families looking for free or low-cost activities, and anyone who wants to support a local
+    community cafe or op shop. The directory is worldwide &mdash; wherever you are, you can use it
+    to find places near you or add places you know.
+  </p>
+
+  <h2>A safe and respectful approach</h2>
+  <p>
+    KindnessNearMe is built to be safe and respectful. It is family-friendly: no adult, dating,
+    gambling or graphic content. It only lists public places and groups and never suggests visiting
+    a stranger&rsquo;s home, giving a stranger a lift, or meeting people privately. The site is
+    anonymous &mdash; there is no account system and we do not ask for your name to use the map or
+    the counter. Always check details with the place directly and use your own judgment. If
+    something looks wrong or unsafe, use the <a href="/contact">Contact page</a> to tell us.
+  </p>
+</section>
+
+<section class="wrap section narrow">
+  <h2>Frequently asked questions</h2>
+  <div class="faq">
+    <% faq.forEach(function (item) { %>
+      <details>
+        <summary><h3 style="display:inline"><%= item.question %></h3></summary>
+        <p><%= item.answer %></p>
+      </details>
+    <% }); %>
+  </div>
+</section>
+
 <%- include('partials/footer') %>
