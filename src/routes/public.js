@@ -4,7 +4,7 @@ const express = require('express');
 
 const dbApi = require('../db');
 const config = require('../config');
-const { TYPES, typeLabel } = require('../lib/types');
+const { TYPES, typeLabel, REPORT_REASONS } = require('../lib/types');
 const { sortByDistance, parseCoord } = require('../lib/geo');
 const { searchPublished } = require('../lib/search');
 const { todayIdea, ideaForDate } = require('../data/kindnessIdeas');
@@ -251,8 +251,11 @@ router.get('/place/:slug', (req, res, next) => {
     enriched,
     shareUrl: placeUrl,
     hasMap: Number.isFinite(listing.lat) && Number.isFinite(listing.lng),
+    reportReasons: REPORT_REASONS,
+    reportStatus: typeof req.query.report === 'string' ? req.query.report : '',
     useMap: true,
     useShare: true,
+    useReport: true,
   });
 });
 

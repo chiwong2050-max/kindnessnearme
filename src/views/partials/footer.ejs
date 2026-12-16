@@ -16,6 +16,14 @@
         <a href="/privacy">Privacy</a>
         <a href="/add">Add a place</a>
         <a href="/near">Near me</a>
+        <a href="/cards/">Cards</a>
+      </nav>
+      <nav class="footer-apps" aria-label="Related apps">
+        <span class="footer-apps-label">Related Apps</span>
+        <a href="https://localeventfinder.community" target="_blank" rel="noopener noreferrer">EventBeacon</a>
+        <a href="https://neighborlocal.community" target="_blank" rel="noopener noreferrer">LocalHive</a>
+        <a href="https://listnear.app" target="_blank" rel="noopener noreferrer">ListNear</a>
+        <a href="https://dealpass.app" target="_blank" rel="noopener noreferrer">DealPass</a>
       </nav>
       <p class="footer-support">
         <a class="support-link" href="<%= site.supportUrl %>" target="_blank" rel="noopener noreferrer">&#9749; Support us</a>
@@ -35,6 +43,7 @@
   <% } %>
   <% if (locals.useNear) { %><script src="/static/js/near.js" defer></script><% } %>
   <% if (locals.useShare) { %><script src="/static/js/share.js" defer></script><% } %>
+  <% if (locals.useReport) { %><script src="/static/js/report.js" defer></script><% } %>
   <% if (locals.useCounter) { %><script src="/static/js/counter.js" defer></script><% } %>
 </body>
 </html>

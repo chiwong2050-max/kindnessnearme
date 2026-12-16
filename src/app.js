@@ -33,6 +33,7 @@ function createApp(options = {}) {
   const limiters = {
     addPlace: createRateLimiter({ windowMs: 60 * 60 * 1000, max: 5 }),
     kindness: createRateLimiter({ windowMs: 60 * 60 * 1000, max: 60 }),
+    report: createRateLimiter({ windowMs: 60 * 60 * 1000, max: 12 }),
     adminLogin: createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 }),
   };
 

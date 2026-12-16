@@ -82,6 +82,52 @@
     <p class="share-status muted" id="share-status" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="report" aria-labelledby="report-heading">
+    <h2 id="report-heading">Report an issue or suggest an update</h2>
+
+    <% if (reportStatus === 'ok') { %>
+      <div class="callout callout-good" role="status">
+        <p>Thank you. Your report has been saved and a person will check this place. Nothing is changed automatically.</p>
+      </div>
+    <% } else if (reportStatus === 'rate') { %>
+      <div class="callout callout-bad" role="alert"><p>You have sent a few reports already. Please try again later.</p></div>
+    <% } else if (reportStatus === 'missing') { %>
+      <div class="callout callout-bad" role="alert"><p>We could not find that place, so the report was not saved.</p></div>
+    <% } else if (reportStatus === 'reason') { %>
+      <div class="callout callout-bad" role="alert"><p>Please choose what is wrong before sending.</p></div>
+    <% } else if (reportStatus === 'spam') { %>
+      <div class="callout callout-bad" role="alert"><p>That report looked like spam and was not saved.</p></div>
+    <% } %>
+
+    <p class="muted">Spotted something wrong with this listing? Tell us in one tap. No account is needed.</p>
+    <form method="post" action="/api/report" class="form report-form" data-report-form>
+      <input type="hidden" name="slug" value="<%= listing.slug %>">
+
+      <fieldset class="field">
+        <legend>What is wrong?</legend>
+        <% reportReasons.forEach(function (reason) { %>
+          <label class="radio">
+            <input type="radio" name="reason" value="<%= reason.value %>" required>
+            <span><%= reason.label %></span>
+          </label>
+        <% }); %>
+      </fieldset>
+
+      <div class="field">
+        <label for="report-note">Add a short note (optional)</label>
+        <textarea id="report-note" name="note" rows="3" maxlength="500" placeholder="Anything that helps us check. Please do not include anyone&rsquo;s personal information."></textarea>
+      </div>
+
+      <div class="field honeypot" aria-hidden="true">
+        <label for="report-website-confirm">Leave this field empty</label>
+        <input id="report-website-confirm" name="website_confirm" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <button class="btn btn-outline" type="submit">Send report</button>
+      <p class="report-status muted" role="status" aria-live="polite" data-report-status></p>
+    </form>
+  </section>
+
   <p class="near-back">
     <a class="btn btn-accent" href="/near">Near me: find places close to you</a>
   </p>

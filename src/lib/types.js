@@ -26,4 +26,22 @@ function isKnownType(value) {
   return TYPE_VALUES.includes(value);
 }
 
-module.exports = { TYPES, TYPE_VALUES, TYPE_LABELS, typeLabel, isKnownType };
+/** The fixed set of one-tap report reasons offered on every listing. */
+const REPORT_REASONS = [
+  { value: 'link_broken', label: 'Link broken' },
+  { value: 'closed_moved', label: 'Organization closed / moved' },
+  { value: 'wrong_details', label: 'Wrong details' },
+  { value: 'inappropriate', label: 'Inappropriate content' },
+];
+
+const REPORT_REASON_VALUES = REPORT_REASONS.map((r) => r.value);
+
+module.exports = {
+  TYPES,
+  TYPE_VALUES,
+  TYPE_LABELS,
+  typeLabel,
+  isKnownType,
+  REPORT_REASONS,
+  REPORT_REASON_VALUES,
+};

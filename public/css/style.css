@@ -190,6 +190,20 @@ a:hover { color: var(--green-900); }
 .share-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
 .near-back { margin-top: 1.4rem; }
 
+/* ---------------------------------------------------------------- Report a listing */
+.report {
+  margin-top: 1.4rem; background: var(--white); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow);
+}
+.report .form { margin-top: .6rem; }
+.report fieldset.field { border: 0; padding: 0; margin: 0; }
+.report legend { font-weight: 600; font-size: .95rem; padding: 0; }
+.report .radio {
+  display: flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 500;
+}
+.report .radio input { width: auto; min-height: 0; }
+.report-status { min-height: 1.2rem; margin: 0; }
+
 /* ---------------------------------------------------------------- Counter */
 .counter-card {
   background: var(--white); border: 1px solid var(--line); border-radius: var(--radius);
@@ -236,6 +250,9 @@ a:hover { color: var(--green-900); }
 .footer-charity { font-weight: 700; color: #fff; }
 .footer-nav { display: flex; flex-wrap: wrap; gap: .9rem; margin: .8rem 0; }
 .footer-nav a { min-height: 44px; display: inline-flex; align-items: center; }
+.footer-apps { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; margin: .6rem 0; }
+.footer-apps-label { font-weight: 700; color: #fff; }
+.footer-apps a { min-height: 44px; display: inline-flex; align-items: center; }
 .support-link {
   display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem;
   background: rgba(255, 255, 255, .14); border-radius: var(--radius); text-decoration: none;

@@ -1,5 +1,5 @@
 /* Service worker: cache the app shell so the site can open offline. */
-const CACHE = 'knm-shell-v1';
+const CACHE = 'knm-shell-v2';
 const SHELL = [
   '/',
   '/static/css/style.css',
@@ -34,6 +34,9 @@ self.addEventListener('fetch', (event) => {
   // Never cache the admin area, API writes, or third-party map tiles.
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api/')) return;
+  // The /cards/ gallery is served by nginx. Never intercept it, so we never
+  // answer a navigation there from the offline shell.
+  if (url.pathname === '/cards' || url.pathname.startsWith('/cards/')) return;
 
   event.respondWith(
     fetch(request)

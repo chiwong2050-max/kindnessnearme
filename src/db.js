@@ -79,6 +79,17 @@ function migrate(db) {
       count   INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (ip_hash, day)
     );
+
+    CREATE TABLE IF NOT EXISTS reports (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      listing_id INTEGER,
+      slug       TEXT,
+      reason     TEXT NOT NULL,
+      note       TEXT,
+      created_at TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_reports_created ON reports (created_at);
   `);
 
   // Additive migration for databases created before location_accuracy existed.
@@ -265,6 +276,29 @@ function recordKindnessTap(db, ipHash, day, limit) {
   return { allowed: true, count: 1 };
 }
 
+/* ------------------------------------------------------------------ */
+/* Listing reports                                                     */
+/* ------------------------------------------------------------------ */
+
+/** Save a one-tap report about a listing. Reports are never deleted here. */
+function insertReport(db, { listing_id, slug, reason, note, created_at } = {}) {
+  const info = db.prepare(
+    'INSERT INTO reports (listing_id, slug, reason, note, created_at) ' +
+    'VALUES (@listing_id, @slug, @reason, @note, @created_at)'
+  ).run({
+    listing_id: listing_id === undefined ? null : listing_id,
+    slug: slug || null,
+    reason,
+    note: note || null,
+    created_at: created_at || new Date().toISOString(),
+  });
+  return info.lastInsertRowid;
+}
+
+function countReports(db) {
+  return db.prepare('SELECT COUNT(*) AS total FROM reports').get().total;
+}
+
 module.exports = {
   DEFAULT_DB_PATH,
   openDatabase,
@@ -284,4 +318,6 @@ module.exports = {
   getKindnessTotal,
   incrementKindnessTotal,
   recordKindnessTap,
+  insertReport,
+  countReports,
 };
