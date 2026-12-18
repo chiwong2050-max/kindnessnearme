@@ -231,7 +231,7 @@ router.get('/place/:slug', (req, res, next) => {
       og: {
         title: listing.name,
         description: listing.description ? listing.description.slice(0, 155) : typeLabel(listing.type),
-        image: listing.photo_url || (pieCard ? pieCard.og : `${config.SITE_ORIGIN}/static/icon.svg`),
+        image: listing.photo_url || (pieCard ? pieCard.og : undefined),
         ...(pieCard ? { imageWidth: 1200, imageHeight: 630, twitterImage: pieCard.og } : {}),
         type: 'place',
       },

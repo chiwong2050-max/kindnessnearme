@@ -13,13 +13,17 @@
   <meta property="og:site_name" content="<%= site.name %>">
   <meta property="og:type" content="<%= (meta.og && meta.og.type) || 'website' %>">
   <meta property="og:title" content="<%= (meta.og && meta.og.title) || meta.title %>">
-  <% if (meta.og && meta.og.description) { %><meta property="og:description" content="<%= meta.og.description %>"><% } %>
+  <% var shareDescription = (meta.og && meta.og.description) || meta.description; %>
+  <% var shareImage = (meta.og && (meta.og.image || meta.og.twitterImage)) || site.shareImage; %>
+  <% if (shareDescription) { %><meta property="og:description" content="<%= shareDescription %>"><% } %>
   <meta property="og:url" content="<%= canonical %>">
-  <% if (meta.og && meta.og.image) { %><meta property="og:image" content="<%= meta.og.image %>"><% } %>
+  <% if (shareImage) { %><meta property="og:image" content="<%= shareImage %>"><% } %>
   <% if (meta.og && meta.og.imageWidth) { %><meta property="og:image:width" content="<%= meta.og.imageWidth %>"><% } %>
   <% if (meta.og && meta.og.imageHeight) { %><meta property="og:image:height" content="<%= meta.og.imageHeight %>"><% } %>
-  <% if (meta.og && meta.og.twitterImage) { %><meta name="twitter:image" content="<%= meta.og.twitterImage %>"><% } %>
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= (meta.og && meta.og.title) || meta.title %>">
+  <% if (shareDescription) { %><meta name="twitter:description" content="<%= shareDescription %>"><% } %>
+  <% if (shareImage) { %><meta name="twitter:image" content="<%= shareImage %>"><% } %>
   <meta name="theme-color" content="#1f7a5c">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">

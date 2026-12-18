@@ -10,6 +10,14 @@ const REDIRECT_HOSTS = (process.env.REDIRECT_HOSTS || 'kindnessnearme.com,www.ki
 
 const SITE_NAME = 'KindnessNearMe';
 
+/**
+ * Default social share image (og:image / twitter:image), used on any public page
+ * that does not have a more specific image of its own. Must be an absolute https
+ * URL of a real image on this site, so shared links always show a preview picture.
+ */
+const DEFAULT_SHARE_IMAGE =
+  process.env.DEFAULT_SHARE_IMAGE || `${SITE_ORIGIN}/cards/view/20261218_kindness-0107_band.webp`;
+
 /** Default map view until someone shares a location or searches. */
 const DEFAULT_CENTER = { lat: -37.8136, lng: 144.9631, label: 'Melbourne, Australia' };
 
@@ -32,6 +40,7 @@ module.exports = {
   SITE_ORIGIN,
   REDIRECT_HOSTS,
   SITE_NAME,
+  DEFAULT_SHARE_IMAGE,
   DEFAULT_CENTER,
   DISCLAIMER,
   CHARITY_LINE,

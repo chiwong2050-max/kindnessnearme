@@ -66,7 +66,11 @@ test('a place with no rendered card hides the image and keeps the default previe
   assert.equal(res.status, 200);
   assert.doesNotMatch(res.text, /pie-side/);
   assert.doesNotMatch(res.text, /_pie\//);
-  assert.match(res.text, /property="og:image" content="https:\/\/kindnessnearme\.org\/static\/icon\.svg"/);
+  assert.match(
+    res.text,
+    /property="og:image" content="https:\/\/kindnessnearme\.org\/cards\/view\/20261218_kindness-0107_band\.webp"/
+  );
+  assert.match(res.text, /name="twitter:image" content="https:\/\/kindnessnearme\.org\/cards\/view\//);
 });
 
 test('a place with its own real photo keeps the photo and shows no generated card', async (t) => {

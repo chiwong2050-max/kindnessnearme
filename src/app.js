@@ -70,6 +70,7 @@ function createApp(options = {}) {
     res.locals.site = {
       name: config.SITE_NAME,
       origin: config.SITE_ORIGIN,
+      shareImage: config.DEFAULT_SHARE_IMAGE,
       charityLine: config.CHARITY_LINE,
       disclaimer: config.DISCLAIMER,
       supportUrl: config.SUPPORT_URL,

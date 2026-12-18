@@ -141,3 +141,42 @@ test('the privacy page has an AdSense-ready advertising and cookies section', as
   // The old, now-inaccurate blanket claim is gone.
   assert.doesNotMatch(res.text, /We do not use advertising or tracking cookies/);
 });
+
+test('every public page has a share image, description and Twitter tags', async (t) => {
+  const { app, db, close } = makeApp();
+  t.after(close);
+
+  insertListing(db, { slug: 'share-place', name: 'Share Place' });
+
+  for (const path of ['/', '/near', '/about', '/help', '/impact', '/terms', '/privacy', '/contact']) {
+    const res = await request(app).get(path);
+    assert.equal(res.status, 200, `${path} should return 200`);
+
+    // An absolute https image on this site, so shared links show a preview picture.
+    assert.match(res.text, /<meta property="og:image" content="https:\/\/kindnessnearme\.org\/[^"]+">/, `${path} needs og:image`);
+    assert.match(res.text, /<meta property="og:description" content="[^"]+">/, `${path} needs og:description`);
+    assert.match(res.text, /<meta name="twitter:title" content="[^"]+">/, `${path} needs twitter:title`);
+    assert.match(res.text, /<meta name="twitter:description" content="[^"]+">/, `${path} needs twitter:description`);
+    assert.match(res.text, /<meta name="twitter:image" content="https:\/\/kindnessnearme\.org\/[^"]+">/, `${path} needs twitter:image`);
+
+    // The existing tags are kept, and og:description is never duplicated.
+    assert.match(res.text, /<meta property="og:url" content="https:\/\/kindnessnearme\.org/);
+    assert.equal((res.text.match(/property="og:description"/g) || []).length, 1, `${path} must have exactly one og:description`);
+  }
+});
+
+test('a listing with its own photo keeps that photo as the share image', async (t) => {
+  const { app, db, close } = makeApp();
+  t.after(close);
+
+  insertListing(db, {
+    slug: 'photo-place',
+    name: 'Photo Place',
+    photo_url: 'https://media.example.org/share.jpg',
+  });
+  const res = await request(app).get('/place/photo-place');
+
+  assert.equal(res.status, 200);
+  assert.match(res.text, /property="og:image" content="https:\/\/media\.example\.org\/share\.jpg"/);
+  assert.match(res.text, /name="twitter:image" content="https:\/\/media\.example\.org\/share\.jpg"/);
+});
