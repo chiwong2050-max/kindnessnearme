@@ -71,6 +71,7 @@ function createApp(options = {}) {
       name: config.SITE_NAME,
       origin: config.SITE_ORIGIN,
       shareImage: config.DEFAULT_SHARE_IMAGE,
+      shareImageAlt: config.DEFAULT_SHARE_IMAGE_ALT,
       charityLine: config.CHARITY_LINE,
       disclaimer: config.DISCLAIMER,
       supportUrl: config.SUPPORT_URL,

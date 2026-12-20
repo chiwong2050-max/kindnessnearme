@@ -67,6 +67,7 @@ router.get('/llms.txt', (req, res) => {
     `- [Add a place or group](${origin}/add): add a real place or group. No account is needed.`,
     `- [Global impact](${origin}/impact): the anonymous global kindness counter and a daily kindness idea.`,
     `- [About](${origin}/about): what the site is, how data is sourced, and how to add a place.`,
+    `- [FAQ](${origin}/faq): answers about finding places, adding or correcting a listing, reports and privacy.`,
     `- [Terms of use](${origin}/terms): terms, the use-at-your-own-risk disclaimer, and the anti-scraping rule.`,
     `- [Privacy](${origin}/privacy): how location, the kindness counter and submissions are handled.`,
     '',
@@ -99,7 +100,7 @@ router.get('/sitemap.xml', (req, res) => {
 
 /** Static, always-safe pages. */
 router.get('/sitemap-pages.xml', (req, res) => {
-  const pages = ['/', '/help', '/near', '/impact', '/add', '/about', '/contact', '/terms', '/privacy'];
+  const pages = ['/', '/help', '/near', '/impact', '/add', '/about', '/faq', '/contact', '/terms', '/privacy'];
   res.type('application/xml').send(urlset(pages.map((path) => ({
     loc: `${config.SITE_ORIGIN}${path}`,
     changefreq: 'weekly',

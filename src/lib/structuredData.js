@@ -13,6 +13,7 @@ const SECTION_NAMES = {
   '/add': 'Add a place',
   '/impact': 'Global impact',
   '/about': 'About',
+  '/faq': 'FAQ',
   '/contact': 'Contact',
   '/terms': 'Terms of use',
   '/privacy': 'Privacy',
@@ -98,6 +99,28 @@ function faqPage(questions) {
   };
 }
 
+/**
+ * The site itself, optionally with the search action the Near me page already
+ * supports. `searchUrl` is a template containing {search_term_string}.
+ */
+function webSite({ origin, searchUrl } = {}) {
+  const site = origin || config.SITE_ORIGIN;
+  const node = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: config.SITE_NAME,
+    url: `${site}/`,
+  };
+  if (searchUrl) {
+    node.potentialAction = {
+      '@type': 'SearchAction',
+      target: { '@type': 'EntryPoint', urlTemplate: searchUrl },
+      'query-input': 'required name=search_term_string',
+    };
+  }
+  return node;
+}
+
 function article({ headline, description, datePublished, url, origin }) {
   const site = origin || config.SITE_ORIGIN;
   return {
@@ -120,5 +143,6 @@ module.exports = {
   itemList,
   place,
   faqPage,
+  webSite,
   article,
 };

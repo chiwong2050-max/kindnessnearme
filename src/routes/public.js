@@ -44,6 +44,11 @@ function clampDescription(text, max = 155) {
   return `${head}\u2026`;
 }
 
+/** Plain text from the small amount of inline HTML used in FAQ answers (for JSON-LD). */
+function plainText(html) {
+  return String(html || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+}
+
 /**
  * A fuller place description built only from fields the page already shows.
  * A stored description is kept when it is already substantial.
@@ -168,6 +173,69 @@ const HOME_FAQ = [
   },
 ];
 
+/**
+ * /faq questions. Each answer is inline HTML for the visible page; the same
+ * text without tags becomes the FAQPage JSON-LD, so the two always match.
+ */
+const FAQ_PAGE_FAQ = [
+  {
+    question: 'How do I find help nearby?',
+    answer:
+      'Open the <a href="/near">Near me</a> page and share your location, or type a town, city ' +
+      'or postcode into the search box. You can also browse by type on the ' +
+      '<a href="/help">I want to help</a> page. Results are sorted by distance, and each place ' +
+      'has its own page with its address, opening hours (when we know them) and contact details. ' +
+      'Always check details with the place before you go.',
+  },
+  {
+    question: 'How do I add a place or group?',
+    answer:
+      'Use the <a href="/add">Add a place or group</a> form. No account is needed. Please add ' +
+      'real places only, and only details you have checked. Every submission is saved as pending ' +
+      'and reviewed by a moderator before it appears publicly.',
+  },
+  {
+    question: 'How do I claim or correct a listing?',
+    answer:
+      'We do not have accounts or a claiming system. If a listing is yours, or something on it ' +
+      'is wrong, <a href="/contact">contact us</a> with the place name, the page link and the ' +
+      'detail that should change. A moderator checks corrections against the listing\u2019s ' +
+      'source and updates or removes the page if needed.',
+  },
+  {
+    question: 'How do I report a listing or another issue?',
+    answer:
+      'Each place page has a report button for wrong details, duplicates or something unsafe. ' +
+      'You can also use the <a href="/contact">Contact page</a> for anything else, including a ' +
+      'problem with the site itself. Reports are reviewed by a moderator, and you do not have ' +
+      'to give your name.',
+  },
+  {
+    question: 'What can\u2019t be listed on KindnessNearMe?',
+    answer:
+      'KindnessNearMe only lists real, lawful places and groups. We do not list adult or sexual ' +
+      'services, gambling, tobacco or vapes, illegal drugs, weapons, counterfeit goods, hate or ' +
+      'violent content, or anything illegal where the listing is located. The full list is on ' +
+      'the <a href="/listing-policy">listing policy</a> page.',
+  },
+  {
+    question: 'What does KindnessNearMe do with my location and data?',
+    answer:
+      'Your location is used in your browser to sort nearby results and is not stored by us. ' +
+      'There are no accounts and we do not ask for your name. The kindness counter keeps only a ' +
+      'running total and simple rate-limit data. Cookies, advertising and form submissions are ' +
+      'explained on the <a href="/privacy">Privacy</a> page.',
+  },
+  {
+    question: 'Is KindnessNearMe free, and is it a charity?',
+    answer:
+      'Yes, it is free to use, with no accounts and no payment. KindnessNearMe is a free ' +
+      'community directory, not a registered charity, and it does not take donations. The small ' +
+      'Support us link in the footer is a tip for hosting and upkeep. Read more on the ' +
+      '<a href="/about">About</a> page.',
+  },
+];
+
 router.get('/', (req, res) => {
   const db = req.app.locals.db;
   const preview = defaultPreview(db);
@@ -182,6 +250,10 @@ router.get('/', (req, res) => {
       og: null,
     },
     structuredData: [
+      sd.webSite({
+        origin: config.SITE_ORIGIN,
+        searchUrl: `${config.SITE_ORIGIN}/near?q={search_term_string}`,
+      }),
       sd.breadcrumbsForPath('/', config.SITE_ORIGIN),
       sd.itemList({ name: 'Featured places around the world', origin: config.SITE_ORIGIN, items: preview }),
       sd.faqPage(HOME_FAQ),
@@ -305,6 +377,7 @@ router.get('/place/:slug', (req, res, next) => {
         title: listing.name,
         description: placeDescription,
         image: listing.photo_url || (pieCard ? pieCard.og : undefined),
+        imageAlt: `${listing.name} - ${config.SITE_NAME}`,
         ...(pieCard ? { imageWidth: 1200, imageHeight: 630, twitterImage: pieCard.og } : {}),
         type: 'place',
       },
@@ -417,7 +490,7 @@ router.get('/impact', (req, res) => {
   res.render('impact', {
     meta: {
       title: `Global impact - ${config.SITE_NAME}`,
-      description: 'Tap when you have done something kind. Anonymous, no account needed.',
+      description: "Tap when you have done something kind. Anonymous, no account needed. See the shared global kindness counter and today's small kindness idea.",
       robots: 'index,follow',
       og: null,
     },
@@ -483,6 +556,28 @@ router.get('/about', (req, res) => {
         },
       ]),
     ],
+  });
+});
+
+/* ------------------------------- FAQ -------------------------------- */
+router.get('/faq', (req, res) => {
+  res.render('faq', {
+    meta: {
+      title: `FAQ - ${config.SITE_NAME}`,
+      description:
+        'Answers about finding places near you, adding a listing, corrections, reports, ' +
+        'privacy and what KindnessNearMe cannot list.',
+      robots: 'index,follow',
+      og: null,
+    },
+    structuredData: [
+      sd.breadcrumbsForPath('/faq', config.SITE_ORIGIN),
+      sd.faqPage(FAQ_PAGE_FAQ.map((item) => ({
+        question: item.question,
+        answer: plainText(item.answer),
+      }))),
+    ],
+    faq: FAQ_PAGE_FAQ,
   });
 });
 

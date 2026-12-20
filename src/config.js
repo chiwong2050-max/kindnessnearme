@@ -18,6 +18,10 @@ const SITE_NAME = 'KindnessNearMe';
 const DEFAULT_SHARE_IMAGE =
   process.env.DEFAULT_SHARE_IMAGE || `${SITE_ORIGIN}/cards/view/20261218_kindness-0107_band.webp`;
 
+/** Alt text for the default share image, so og:image is never described by the title alone. */
+const DEFAULT_SHARE_IMAGE_ALT =
+  `${SITE_NAME} - find places and groups where kindness happens near you`;
+
 /** Default map view until someone shares a location or searches. */
 const DEFAULT_CENTER = { lat: -37.8136, lng: 144.9631, label: 'Melbourne, Australia' };
 
@@ -41,6 +45,7 @@ module.exports = {
   REDIRECT_HOSTS,
   SITE_NAME,
   DEFAULT_SHARE_IMAGE,
+  DEFAULT_SHARE_IMAGE_ALT,
   DEFAULT_CENTER,
   DISCLAIMER,
   CHARITY_LINE,

@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+
+<section class="wrap section narrow">
+  <h1>Frequently asked questions</h1>
+  <p class="lede">
+    Short answers about finding places, adding or correcting a listing, reporting a problem and
+    keeping your data private.
+  </p>
+
+  <div class="faq">
+    <% faq.forEach(function (item) { %>
+      <details>
+        <summary><h2 style="display:inline"><%= item.question %></h2></summary>
+        <p><%- item.answer %></p>
+      </details>
+    <% }); %>
+  </div>
+
+  <p class="muted">
+    Still need help? <a href="/contact">Contact us</a>, or read the
+    <a href="/terms">Terms</a> and <a href="/privacy">Privacy</a> pages.
+  </p>
+</section>
+
+<%- include('partials/footer') %>
