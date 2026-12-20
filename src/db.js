@@ -163,6 +163,43 @@ function getPublishedBySlug(db, slug) {
   ).get(slug) || null;
 }
 
+/**
+ * Other published places to link from a place page: the same type first, then
+ * the closest ones, staying in the same country. Pending, rejected and sample
+ * rows are never returned, and a place never links to itself.
+ */
+function listNearby(db, listing, limit = 6) {
+  if (!listing || listing.id === undefined || listing.id === null) return [];
+  const hasCoords = Number.isFinite(listing.lat) && Number.isFinite(listing.lng);
+  const order = ['CASE WHEN type = @type THEN 0 ELSE 1 END'];
+  if (hasCoords) {
+    order.push('CASE WHEN lat IS NULL OR lng IS NULL THEN 1 ELSE 0 END');
+    order.push('((lat - @lat) * (lat - @lat) + (lng - @lng) * (lng - @lng))');
+  }
+  order.push("CASE WHEN suburb IS NOT NULL AND suburb <> '' AND suburb = @suburb THEN 0 ELSE 1 END");
+  order.push("CASE WHEN state IS NOT NULL AND state <> '' AND state = @state THEN 0 ELSE 1 END");
+  order.push('name COLLATE NOCASE ASC');
+
+  return db.prepare(`
+    SELECT * FROM listings
+    WHERE status = 'published'
+      AND name NOT LIKE '[SAMPLE]%'
+      AND id <> @id
+      AND country = @country
+    ORDER BY ${order.join(', ')}
+    LIMIT @limit
+  `).all({
+    id: listing.id,
+    type: listing.type,
+    country: listing.country || 'AU',
+    suburb: listing.suburb || '',
+    state: listing.state || '',
+    lat: hasCoords ? listing.lat : null,
+    lng: hasCoords ? listing.lng : null,
+    limit,
+  });
+}
+
 function getById(db, id) {
   return db.prepare('SELECT * FROM listings WHERE id = ?').get(id) || null;
 }
@@ -307,6 +344,7 @@ module.exports = {
   isSample,
   listPublished,
   getPublishedBySlug,
+  listNearby,
   getById,
   listPending,
   distinctTypes,

@@ -70,6 +70,14 @@
          data-marker-title="<%= listing.name %>"></div>
   <% } %>
 
+  <% if (nearby && nearby.length) { %>
+    <section class="nearby" aria-labelledby="nearby-heading">
+      <h2 id="nearby-heading">Nearby places</h2>
+      <p class="muted">Other places and groups you may find close by.</p>
+      <%- include('partials/place-list', { results: nearby, origin: null, typeLabel: typeLabelFn }) %>
+    </section>
+  <% } %>
+
   <section class="share" aria-labelledby="share-heading">
     <h2 id="share-heading">Share this place</h2>
     <div class="share-buttons">

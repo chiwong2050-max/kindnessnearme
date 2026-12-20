@@ -19,6 +19,74 @@ function metresAway(rows, lat, lng) {
   return sortByDistance(rows, lat, lng);
 }
 
+/** Human country name from the stored code, e.g. AU -> Australia. */
+const regionName = (() => {
+  try {
+    const display = new Intl.DisplayNames(['en'], { type: 'region' });
+    return (code) => display.of(String(code || '').toUpperCase()) || String(code || '').toUpperCase();
+  } catch {
+    return (code) => String(code || '').toUpperCase();
+  }
+})();
+
+function sentenceList(items) {
+  if (items.length <= 1) return items[0] || '';
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+/** Keep a meta description within a sensible search-result length. */
+function clampDescription(text, max = 155) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const at = cut.lastIndexOf(' ');
+  const head = (at > 40 ? cut.slice(0, at) : cut).replace(/[\s,.;:-]+$/, '');
+  return `${head}\u2026`;
+}
+
+/**
+ * A fuller place description built only from fields the page already shows.
+ * A stored description is kept when it is already substantial.
+ */
+function placeMetaDescription(listing, label) {
+  const stored = (listing.description || '').trim();
+  if (stored.length >= 110) return clampDescription(stored);
+
+  const type = (label || 'place').toLowerCase();
+  const area = [listing.suburb, listing.state].filter(Boolean).join(', ');
+  const country = listing.country ? regionName(listing.country) : '';
+  const location = [area, country].filter(Boolean).join(', ');
+
+  let lead = `${listing.name} - ${type}`;
+  if (listing.address) {
+    lead += ` at ${listing.address}`;
+    const known = listing.address.toLowerCase();
+    const extras = [listing.suburb, listing.state, country]
+      .filter((part) => part && !known.includes(part.toLowerCase()));
+    if (extras.length) lead += `, ${extras.join(', ')}`;
+  } else if (location) {
+    lead += ` in ${location}`;
+  }
+
+  const details = [];
+  if (listing.address) details.push('address');
+  if (listing.opening_hours) details.push('opening hours');
+  if (Number.isFinite(listing.lat) && Number.isFinite(listing.lng)) details.push('map');
+  details.push('nearby places');
+  const tail = sentenceList(details);
+
+  const build = (withHours) => {
+    let text = lead;
+    if (withHours && listing.opening_hours) text += `. Opening hours: ${listing.opening_hours}`;
+    return `${text}. ${tail.charAt(0).toUpperCase()}${tail.slice(1)} on ${config.SITE_NAME}.`;
+  };
+
+  // Prefer the opening hours when they fit, so the site name is never cut off.
+  let text = build(true);
+  if (text.length > 155 && listing.opening_hours) text = build(false);
+  return clampDescription(text);
+}
+
 /**
  * Featured places shown on the home page before anyone shares a location.
  * A round-robin across countries so the page shows a mix of places around the
@@ -131,12 +199,17 @@ router.get('/help', (req, res) => {
   const type = TYPES.some((t) => t.value === req.query.type) ? req.query.type : '';
   const rows = dbApi.listPublished(db, { type: type || undefined, country: 'AU' });
 
+  // A filtered view is its own page, so it gets its own canonical (and og:url)
+  // instead of pointing every filter back at /help.
+  if (type) res.locals.canonical = `${config.SITE_ORIGIN}/help?type=${encodeURIComponent(type)}`;
+
   res.render('help', {
     meta: {
       title: type ? `${typeLabel(type)} near you - ${config.SITE_NAME}` : `I want to help - ${config.SITE_NAME}`,
-      description:
-        'Browse food banks, community meals, op shops, community centres, neighbourhood ' +
-        'houses, seniors programs and volunteer groups.',
+      description: type
+        ? `Browse ${typeLabel(type).toLowerCase()} places and groups in Australia, with addresses, opening hours, a map and ways to help near you.`
+        : 'Browse food banks, community meals, op shops, community centres, neighbourhood ' +
+          'houses, seniors programs and volunteer groups.',
       robots: 'index,follow',
       og: null,
     },
@@ -214,6 +287,8 @@ router.get('/place/:slug', (req, res, next) => {
 
   const enriched = dbApi.isEnriched(listing);
   const placeUrl = `${config.SITE_ORIGIN}/place/${listing.slug}`;
+  const placeDescription = placeMetaDescription(listing, typeLabel(listing.type));
+  const nearby = dbApi.listNearby(db, listing, 6);
 
   // A generated side/header card, only when the worker has rendered one and the
   // place does not already have its own real photo.
@@ -224,13 +299,11 @@ router.get('/place/:slug', (req, res, next) => {
   res.render('place', {
     meta: {
       title: `${listing.name} - ${config.SITE_NAME}`,
-      description: listing.description
-        ? listing.description.slice(0, 155)
-        : `${listing.name}, ${typeLabel(listing.type)}${listing.suburb ? ` in ${listing.suburb}` : ''}.`,
+      description: placeDescription,
       robots: enriched ? 'index,follow' : 'noindex,follow',
       og: {
         title: listing.name,
-        description: listing.description ? listing.description.slice(0, 155) : typeLabel(listing.type),
+        description: placeDescription,
         image: listing.photo_url || (pieCard ? pieCard.og : undefined),
         ...(pieCard ? { imageWidth: 1200, imageHeight: 630, twitterImage: pieCard.og } : {}),
         type: 'place',
@@ -245,8 +318,10 @@ router.get('/place/:slug', (req, res, next) => {
       sd.place(listing, { origin: config.SITE_ORIGIN }),
     ],
     listing,
+    nearby,
     pieCard,
     typeLabel: typeLabel(listing.type),
+    typeLabelFn: typeLabel,
     distance,
     enriched,
     shareUrl: placeUrl,

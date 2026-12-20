@@ -64,6 +64,51 @@ test('place pages advertise their own link and title for sharing', async (t) => 
   assert.match(res.text, /property="og:title" content="Shareable Place"/);
 });
 
+test('a thin place gets a fuller meta description that matches og:description', async (t) => {
+  const { app, db, close } = makeApp();
+  t.after(close);
+
+  insertListing(db, {
+    slug: 'thin-meta-place',
+    name: 'Thin Meta Place',
+    type: 'op_shop',
+    description: 'Op shop.',
+    address: '57 Main Street',
+    suburb: 'Garfield',
+    state: 'VIC',
+    country: 'AU',
+  });
+
+  const res = await request(app).get('/place/thin-meta-place');
+  const match = res.text.match(/<meta name="description" content="([^"]*)">/);
+  assert.ok(match, 'the page has a meta description');
+  const description = match[1];
+  assert.ok(description.length >= 120 && description.length <= 155, `length was ${description.length}`);
+  assert.match(description, /Thin Meta Place/);
+  assert.match(description, /op shop/);
+  assert.match(description, /Garfield/);
+  assert.match(description, /KindnessNearMe/);
+  assert.ok(
+    res.text.includes(`<meta property="og:description" content="${description}">`),
+    'og:description uses the same text'
+  );
+});
+
+test('place pages link to nearby published places, never pending ones', async (t) => {
+  const { app, db, close } = makeApp();
+  t.after(close);
+
+  insertListing(db, { slug: 'nearby-centre', name: 'Nearby Centre', type: 'op_shop' });
+  insertListing(db, { slug: 'nearby-shop', name: 'Nearby Shop', type: 'op_shop' });
+  insertListing(db, { slug: 'nearby-pending', name: 'Pending Nearby', status: 'pending' });
+
+  const res = await request(app).get('/place/nearby-centre');
+  assert.equal(res.status, 200);
+  assert.match(res.text, /id="nearby-heading"/);
+  assert.match(res.text, /href="\/place\/nearby-shop"/);
+  assert.doesNotMatch(res.text, /href="\/place\/nearby-pending"/);
+});
+
 test('we never invent fields we do not have', async (t) => {
   const { app, db, close } = makeApp();
   t.after(close);
