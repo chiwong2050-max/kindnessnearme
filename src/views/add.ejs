@@ -17,6 +17,10 @@
       No account is needed. Tell us about a real place or group where kindness already happens.
       Please only add real places, and do not invent opening hours or contact details.
     </p>
+    <p class="muted">
+      Before you send, please read the <a href="/listing-policy">listing policy</a> and the
+      <a href="/faq">FAQ</a>.
+    </p>
 
     <% if (errors && errors.length) { %>
       <div class="callout callout-bad" role="alert">
@@ -26,6 +30,7 @@
       </div>
     <% } %>
 
+    <h2>Place details</h2>
     <form method="post" action="/add" class="form" novalidate>
       <div class="field">
         <label for="name">Name of the place or group <span aria-hidden="true">*</span></label>
@@ -100,6 +105,21 @@
       <button class="btn btn-primary" type="submit">Send for checking</button>
       <p class="hint">Every new submission is saved as pending and checked by a moderator before it appears.</p>
     </form>
+
+    <h2>What happens next</h2>
+    <p>
+      Your submission is saved as pending. A moderator checks the details, and the place appears
+      publicly only if it is approved. If you left an email address, we may use it to check details
+      with you. We never publish your email address.
+    </p>
+
+    <h2>Listing rules</h2>
+    <ul>
+      <li>Add real, lawful places and groups only, with details you have checked.</li>
+      <li>Do not add adult or sexual services, gambling, tobacco or vapes, illegal drugs, weapons, counterfeit goods, or hate or violent content.</li>
+      <li>Do not invent opening hours, phone numbers, websites or photos.</li>
+      <li>Submissions are checked by a moderator before they appear publicly.</li>
+    </ul>
   <% } %>
 </section>
 

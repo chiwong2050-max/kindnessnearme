@@ -244,8 +244,7 @@ router.get('/', (req, res) => {
       title: `${config.SITE_NAME} - find places and groups where kindness happens near you`,
       description:
         'A free community directory of nearby food banks, community meals, op shops, ' +
-        'neighbourhood houses and volunteer groups. KindnessNearMe is a free community ' +
-        'directory, not a registered charity.',
+        'neighbourhood houses and volunteer groups. Find kindness near you.',
       robots: 'index,follow',
       og: null,
     },
@@ -516,7 +515,9 @@ router.get('/about', (req, res) => {
   res.render('about', {
     meta: {
       title: `About - ${config.SITE_NAME}`,
-      description: 'What KindnessNearMe is, how data is sourced, and how to add a place.',
+      description:
+        'What KindnessNearMe is, where its listing data comes from, how submissions are ' +
+        'checked, and how to add a place or group.',
       robots: 'index,follow',
       og: null,
     },
