@@ -87,6 +87,24 @@ function place(listing, options = {}) {
   return node;
 }
 
+/**
+ * The page itself, so detail pages still declare what kind of page they are
+ * alongside the entity they describe (a Place, an Article and so on).
+ */
+function webPage({ name, description, url, origin, mainEntity }) {
+  const site = origin || config.SITE_ORIGIN;
+  const node = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name,
+    url,
+    isPartOf: { '@type': 'WebSite', name: config.SITE_NAME, url: `${site}/` },
+  };
+  if (description) node.description = description;
+  if (mainEntity) node.mainEntity = mainEntity;
+  return node;
+}
+
 function faqPage(questions) {
   return {
     '@context': 'https://schema.org',
@@ -142,6 +160,7 @@ module.exports = {
   breadcrumbsForPath,
   itemList,
   place,
+  webPage,
   faqPage,
   webSite,
   article,

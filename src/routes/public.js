@@ -387,6 +387,13 @@ router.get('/place/:slug', (req, res, next) => {
         { name: 'Near me', url: `${config.SITE_ORIGIN}/near` },
         { name: listing.name, url: placeUrl },
       ]),
+      sd.webPage({
+        name: `${listing.name} - ${config.SITE_NAME}`,
+        description: placeDescription,
+        url: placeUrl,
+        origin: config.SITE_ORIGIN,
+        mainEntity: { '@type': 'Place', name: listing.name, url: placeUrl },
+      }),
       sd.place(listing, { origin: config.SITE_ORIGIN }),
     ],
     listing,
@@ -415,6 +422,10 @@ router.get('/add', (req, res) => {
       robots: 'index,follow',
       og: null,
     },
+    structuredData: [
+      sd.breadcrumbsForPath('/add', config.SITE_ORIGIN),
+      sd.webPage({ name: 'Add a place or group', url: `${config.SITE_ORIGIN}/add`, origin: config.SITE_ORIGIN }),
+    ],
     types: TYPES,
     values: {},
     errors: [],
@@ -590,6 +601,10 @@ router.get('/terms', (req, res) => {
       robots: 'index,follow',
       og: null,
     },
+    structuredData: [
+      sd.breadcrumbsForPath('/terms', config.SITE_ORIGIN),
+      sd.webPage({ name: 'Terms of use', url: `${config.SITE_ORIGIN}/terms`, origin: config.SITE_ORIGIN }),
+    ],
   });
 });
 
@@ -601,6 +616,10 @@ router.get('/privacy', (req, res) => {
       robots: 'index,follow',
       og: null,
     },
+    structuredData: [
+      sd.breadcrumbsForPath('/privacy', config.SITE_ORIGIN),
+      sd.webPage({ name: 'Privacy', url: `${config.SITE_ORIGIN}/privacy`, origin: config.SITE_ORIGIN }),
+    ],
   });
 });
 
@@ -612,6 +631,10 @@ router.get('/contact', (req, res) => {
       robots: 'index,follow',
       og: null,
     },
+    structuredData: [
+      sd.breadcrumbsForPath('/contact', config.SITE_ORIGIN),
+      sd.webPage({ name: 'Contact', url: `${config.SITE_ORIGIN}/contact`, origin: config.SITE_ORIGIN }),
+    ],
   });
 });
 
