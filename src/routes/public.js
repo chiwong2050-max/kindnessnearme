@@ -29,19 +29,14 @@ const regionName = (() => {
   }
 })();
 
-function sentenceList(items) {
-  if (items.length <= 1) return items[0] || '';
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
-}
-
-/** Keep a meta description within a sensible search-result length. */
-function clampDescription(text, max = 155) {
+/** Keep a meta description within a sensible search-result length, ending on a word boundary. */
+function clampDescription(text, max = 160) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
   if (clean.length <= max) return clean;
   const cut = clean.slice(0, max - 1);
   const at = cut.lastIndexOf(' ');
-  const head = (at > 40 ? cut.slice(0, at) : cut).replace(/[\s,.;:-]+$/, '');
-  return `${head}\u2026`;
+  const head = (at > 40 ? cut.slice(0, at) : cut).replace(/[\s,.;:&-]+$/, '');
+  return `${head}.`;
 }
 
 /** Plain text from the small amount of inline HTML used in FAQ answers (for JSON-LD). */
@@ -50,46 +45,47 @@ function plainText(html) {
 }
 
 /**
- * A fuller place description built only from fields the page already shows.
- * A stored description is kept when it is already substantial.
+ * A place-page meta description built only from fields the page already shows:
+ * "<Name> - <type> in <Suburb>, <STATE>: address <street>, phone <phone>,
+ * opening hours. Map and nearby places."
+ * When it is too long the address is shortened (never the suburb), so the
+ * description always ends cleanly instead of being cut mid-sentence.
  */
-function placeMetaDescription(listing, label) {
-  const stored = (listing.description || '').trim();
-  if (stored.length >= 110) return clampDescription(stored);
-
+function placeMetaDescription(listing, label, max = 160) {
   const type = (label || 'place').toLowerCase();
   const area = [listing.suburb, listing.state].filter(Boolean).join(', ');
   const country = listing.country ? regionName(listing.country) : '';
-  const location = [area, country].filter(Boolean).join(', ');
+  const where = area || country;
+  const tail = '. Map and nearby places.';
 
-  let lead = `${listing.name} - ${type}`;
-  if (listing.address) {
-    lead += ` at ${listing.address}`;
-    const known = listing.address.toLowerCase();
-    const extras = [listing.suburb, listing.state, country]
-      .filter((part) => part && !known.includes(part.toLowerCase()));
-    if (extras.length) lead += `, ${extras.join(', ')}`;
-  } else if (location) {
-    lead += ` in ${location}`;
-  }
+  const extras = [];
+  if (listing.phone) extras.push(`phone ${listing.phone}`);
+  if (listing.opening_hours) extras.push('opening hours');
 
-  const details = [];
-  if (listing.address) details.push('address');
-  if (listing.opening_hours) details.push('opening hours');
-  if (Number.isFinite(listing.lat) && Number.isFinite(listing.lng)) details.push('map');
-  details.push('nearby places');
-  const tail = sentenceList(details);
-
-  const build = (withHours) => {
-    let text = lead;
-    if (withHours && listing.opening_hours) text += `. Opening hours: ${listing.opening_hours}`;
-    return `${text}. ${tail.charAt(0).toUpperCase()}${tail.slice(1)} on ${config.SITE_NAME}.`;
+  const build = (address, parts = extras) => {
+    let text = `${listing.name} - ${type}${where ? ` in ${where}` : ''}`;
+    if (address) text += `: address ${address}`;
+    if (parts.length) text += `, ${parts.join(', ')}`;
+    return `${text}${tail}`;
   };
 
-  // Prefer the opening hours when they fit, so the site name is never cut off.
-  let text = build(true);
-  if (text.length > 155 && listing.opening_hours) text = build(false);
-  return clampDescription(text);
+  const address = String(listing.address || '').replace(/\s+/g, ' ').trim();
+  if (!address) return clampDescription(build(''), max);
+  if (build(address).length <= max) return build(address);
+
+  // Too long: shorten the address. Bracketed asides go first, then leading
+  // words, so the street part survives and the suburb is never dropped.
+  const tidy = address.replace(/\s*\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (tidy && build(tidy).length <= max) return build(tidy);
+
+  const words = (tidy || address).split(' ').filter(Boolean);
+  while (words.length > 2 && build(words.join(' ')).length > max) words.shift();
+  if (build(words.join(' ')).length <= max) return build(words.join(' '));
+
+  // Still too long: drop the optional details before cutting through a word.
+  const parts = extras.slice();
+  while (parts.length && build(words.join(' '), parts).length > max) parts.pop();
+  return clampDescription(build(words.join(' '), parts), max);
 }
 
 /**
@@ -276,11 +272,13 @@ router.get('/help', (req, res) => {
 
   res.render('help', {
     meta: {
-      title: type ? `${typeLabel(type)} near you - ${config.SITE_NAME}` : `I want to help - ${config.SITE_NAME}`,
+      title: type
+        ? `${typeLabel(type)} near you - ${config.SITE_NAME}`
+        : `Food banks, soup vans & community help near you - ${config.SITE_NAME}`,
       description: type
         ? `Browse ${typeLabel(type).toLowerCase()} places and groups in Australia, with addresses, opening hours, a map and ways to help near you.`
-        : 'Browse food banks, community meals, op shops, community centres, neighbourhood ' +
-          'houses, seniors programs and volunteer groups.',
+        : 'Find food banks, community meals, soup vans, op shops and community centres near ' +
+          'you. Addresses, opening hours and a map for places in Australia.',
       robots: 'index,follow',
       og: null,
     },

@@ -83,15 +83,47 @@ test('a thin place gets a fuller meta description that matches og:description', 
   const match = res.text.match(/<meta name="description" content="([^"]*)">/);
   assert.ok(match, 'the page has a meta description');
   const description = match[1];
-  assert.ok(description.length >= 120 && description.length <= 155, `length was ${description.length}`);
+  assert.ok(description.length >= 120 && description.length <= 160, `length was ${description.length}`);
   assert.match(description, /Thin Meta Place/);
-  assert.match(description, /op shop/);
-  assert.match(description, /Garfield/);
-  assert.match(description, /KindnessNearMe/);
+  assert.match(description, /op shop in Garfield, VIC/);
+  assert.match(description, /: address 57 Main Street/);
+  assert.match(description, /phone 03 0000 0000/);
+  assert.match(description, /opening hours/);
+  assert.match(description, /\. Map and nearby places\.$/);
+  assert.doesNotMatch(description, /\u2026/);
   assert.ok(
     res.text.includes(`<meta property="og:description" content="${description}">`),
     'og:description uses the same text'
   );
+});
+
+test('a long address is shortened before the suburb, and the description ends cleanly', async (t) => {
+  const { app, db, close } = makeApp();
+  t.after(close);
+
+  insertListing(db, {
+    slug: 'long-meta-place',
+    name: 'St Vincent de Paul food van - Narre Warren',
+    type: 'community_meal',
+    description: 'A community meal van.',
+    address: 'Narre Warren IGA (near bus stop) Webb Street',
+    suburb: 'Narre Warren',
+    state: 'VIC',
+    country: 'AU',
+    phone: '1800 305 330',
+    opening_hours: 'Mon-Fri 9am-5pm',
+  });
+
+  const res = await request(app).get('/place/long-meta-place');
+  const match = res.text.match(/<meta name="description" content="([^"]*)">/);
+  assert.ok(match, 'the page has a meta description');
+  const description = match[1];
+  assert.ok(description.length <= 160, `length was ${description.length}`);
+  assert.match(description, /in Narre Warren, VIC/);
+  assert.match(description, /phone 1800 305 330/);
+  assert.match(description, /opening hours/);
+  assert.match(description, /\. Map and nearby places\.$/);
+  assert.doesNotMatch(description, /\u2026/);
 });
 
 test('place pages link to nearby published places, never pending ones', async (t) => {
