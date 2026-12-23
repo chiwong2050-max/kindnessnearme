@@ -6,7 +6,7 @@ const request = require('supertest');
 
 const { makeApp, insertListing } = require('./helpers');
 
-test('the Vinnies near me page lists Vinnies op shops near Melbourne and Geelong', async (t) => {
+test('the Vinnies near me page lists Vinnies op shops across Victoria', async (t) => {
   const { app, db, close } = makeApp();
   t.after(close);
 
@@ -38,30 +38,50 @@ test('the Vinnies near me page lists Vinnies op shops near Melbourne and Geelong
     slug: 'other-op-shop', name: 'Other Op Shop', type: 'op_shop',
     address: '5 Other Road', suburb: 'Melbourne', lat: -37.81, lng: 144.96,
   });
+  // A Vinnies op shop outside both city radii: grouped under the rest of Victoria.
+  insertListing(db, {
+    slug: 'vinnies-ballarat', name: 'Vinnies Ballarat', type: 'op_shop',
+    address: '7 Sturt Street', suburb: 'Ballarat', lat: -37.5622, lng: 143.8503,
+  });
+  // Imported rows can be missing coordinates; they must still be listed.
+  insertListing(db, {
+    slug: 'vinnies-no-coords', name: 'Vinnies Warrnambool', type: 'op_shop',
+    address: '8 Liebig Street', suburb: 'Warrnambool', lat: null, lng: null,
+  });
+  // A Vinnies op shop in another state is not part of the Victoria page.
+  insertListing(db, {
+    slug: 'vinnies-sydney', name: 'Vinnies Sydney', type: 'op_shop',
+    address: '9 Test Street', suburb: 'Sydney', state: 'NSW', lat: -33.8688, lng: 151.2093,
+  });
 
   const res = await request(app).get('/vinnies-melbourne');
   assert.equal(res.status, 200);
-  assert.match(res.text, /<title>St Vinnies Near Me: Melbourne &amp; Geelong Op Shops - KindnessNearMe<\/title>/);
+  assert.match(res.text, /<title>Vinnies Shops Victoria: St Vinnies Near Me - KindnessNearMe<\/title>/);
   assert.match(res.text, /<meta name="robots" content="index,follow">/);
   assert.match(res.text, /<link rel="canonical" href="https:\/\/kindnessnearme\.org\/vinnies-melbourne">/);
-  assert.match(res.text, /<h1>St Vinnies near me: op shops in Melbourne and Geelong<\/h1>/);
+  assert.match(res.text, /<h1>Vinnies shops in Victoria: St Vinnies op shops near me<\/h1>/);
 
   // The nearest shop in each area is answered at the top of the page, with links.
   assert.match(res.text, /Nearest to Melbourne CBD:/);
   assert.match(res.text, /Nearest to Geelong:/);
   assert.match(res.text, /href="\/place\/vinnies-cbd/);
   assert.match(res.text, /href="\/place\/vinnies-geelong/);
-  assert.match(res.text, /Which Vinnies is nearest to me\?/);
+  assert.match(res.text, /How many Vinnies shops are in Victoria\?/);
+  assert.match(res.text, /6 Vinnies op shops in Victoria: 3 within about 50 km/);
   assert.match(res.text, /Is Vinnies open now\?/);
 
   assert.match(res.text, /id="melbourne-heading"/);
   assert.match(res.text, /id="geelong-heading"/);
+  assert.match(res.text, /id="victoria-heading"/);
   assert.match(res.text, /href="\/place\/vinnies-cbd/);
   assert.match(res.text, /href="\/place\/vinnies-brunswick/);
   assert.match(res.text, /href="\/place\/vinnies-full-name/);
   assert.match(res.text, /href="\/place\/vinnies-geelong/);
+  assert.match(res.text, /href="\/place\/vinnies-ballarat/);
+  assert.match(res.text, /href="\/place\/vinnies-no-coords/);
   assert.doesNotMatch(res.text, /vinnies-doveton/);
   assert.doesNotMatch(res.text, /other-op-shop/);
+  assert.doesNotMatch(res.text, /vinnies-sydney/);
 
   // One H1, and the FAQ + store list both have matching structured data.
   assert.equal((res.text.match(/<h1>/g) || []).length, 1);

@@ -5,17 +5,27 @@
     <a href="/help">I want to help</a> &rsaquo; <a href="/help?type=op_shop">Op shop</a>
   </p>
 
-  <h1>St Vinnies near me: op shops in Melbourne and Geelong</h1>
+  <h1>Vinnies shops in Victoria: St Vinnies op shops near me</h1>
 
   <p class="lede">
-    Looking for St Vinnies near me? St Vinnies is the everyday name for St Vincent de Paul
+    Looking for Vinnies shops in Victoria? St Vinnies is the everyday name for St Vincent de Paul
     Society shops in Australia, and this page gathers the Vinnies op shops in our free directory
-    around Melbourne and Geelong, nearest first in each area. Each card shows the street address,
-    opening hours and phone number when the listing has them, and links to its own page with the
-    map, source and credit. Want the closest shop to where you are now? Open Near me to sort
-    listings by your location, or type your suburb or postcode. Details can change, so please
-    check with the store before you visit.
+    across the state. Shops within about 50 km of Melbourne's CBD and 40 km of Geelong come first,
+    nearest first in each area, and the remaining Vinnies listings follow, sorted by town. Each card shows
+    the street address, opening hours and phone number when the listing has them, and links to
+    its own page with the map, source and credit. Want the closest shop to where you are now?
+    Open Near me to sort listings by your location, or type your suburb or postcode. Details can
+    change, so please check with the store before you visit.
   </p>
+
+  <% if (stores.length) { %>
+    <p class="muted">
+      Jump to
+      <a href="#melbourne-heading">Melbourne</a>,
+      <a href="#geelong-heading">Geelong</a> or
+      <a href="#victoria-heading">more of Victoria</a>.
+    </p>
+  <% } %>
 
   <% if (nearestByArea.length) { %>
     <div class="callout callout-good">
@@ -60,16 +70,29 @@
         </div>
       <% } %>
     <% }); %>
+
+    <h2 id="victoria-heading">More Vinnies op shops in Victoria</h2>
+    <p class="muted">
+      <% if (elsewhere.length) { %>
+        <%= elsewhere.length %> place<%= elsewhere.length === 1 ? '' : 's' %> outside the
+        Melbourne and Geelong distance groups, sorted by town.
+      <% } else { %>
+        Every Vinnies shop in our Victorian list is within the Melbourne or Geelong areas.
+      <% } %>
+    </p>
+    <% if (elsewhere.length) { %>
+      <%- include('partials/place-list', { results: elsewhere, origin: null, typeLabel: typeLabel }) %>
+    <% } %>
   <% } else { %>
     <div class="empty">
-      <p>No Vinnies stores are listed near Melbourne or Geelong yet.</p>
+      <p>No Vinnies stores are listed in Victoria yet.</p>
       <p class="muted">If you know a real Vinnies shop, please add it and a moderator will check it.</p>
       <p><a class="btn btn-primary" href="/add">Add a place or group</a></p>
     </div>
   <% } %>
 
   <% if (faq.length) { %>
-    <h2>Vinnies near me: common questions</h2>
+    <h2>Vinnies shops in Victoria: common questions</h2>
     <div class="faq">
       <% faq.forEach(function (item) { %>
         <details>
@@ -85,7 +108,7 @@
     Browse every <a href="/help?type=op_shop">op shop</a> in the directory, or see
     <a href="/help">all categories of places and groups</a>. To find a Vinnies or another op shop
     closer to you, open <a href="/near?q=Vinnies">Near me and search Vinnies</a>, or share your
-    location there. If a Vinnies shop is missing, <a href="/add">add a place or group</a>.
+    location there. If a Vinnies shop in Victoria is missing, <a href="/add">add a place or group</a>.
   </p>
 </section>
 
