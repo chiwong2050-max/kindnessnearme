@@ -345,12 +345,14 @@ const VINNIES_AREAS = [
   {
     key: 'melbourne',
     label: 'Melbourne',
+    shortLabel: 'Melbourne CBD',
     center: config.DEFAULT_CENTER,
     radiusKm: 50,
   },
   {
     key: 'geelong',
     label: 'Geelong and North Geelong',
+    shortLabel: 'Geelong',
     center: { lat: -38.1499, lng: 144.3617, label: 'Geelong, Australia' },
     radiusKm: 40,
   },
@@ -399,7 +401,16 @@ router.get('/vinnies-melbourne', (req, res) => {
 
   const melbourne = areas.find((area) => area.key === 'melbourne').stores;
   const geelong = areas.find((area) => area.key === 'geelong').stores;
-  const nearest = melbourne.find((store) => store.distance_km !== null) || null;
+  // The closest shop in each area, for the "nearest Vinnies" answer at the top
+  // of the page and in the FAQ. Distances are from the area centre, not the
+  // visitor, so the wording never claims otherwise.
+  const nearestByArea = areas
+    .map((area) => {
+      const store = area.stores.find((row) => row.distance_km !== null) || null;
+      if (!store) return null;
+      return { key: area.key, label: area.shortLabel, store, address: listingAddress(store) };
+    })
+    .filter(Boolean);
   const withHours = stores.filter((store) => (store.opening_hours || '').trim()).length;
   const withPhone = stores.filter((store) => (store.phone || '').trim()).length;
   const pageUrl = `${config.SITE_ORIGIN}/vinnies-melbourne`;
@@ -409,7 +420,7 @@ router.get('/vinnies-melbourne', (req, res) => {
   const faq = [];
   if (stores.length) {
     faq.push({
-      question: 'How do I find Vinnies near me?',
+      question: 'How do I find St Vinnies near me?',
       answer: 'Open the Near me page and share your location, or type your suburb or postcode. ' +
         'This page groups the Vinnies op shops in our directory by area, Melbourne first and ' +
         'then Geelong and North Geelong, and sorts each group by distance. You can also search ' +
@@ -422,15 +433,24 @@ router.get('/vinnies-melbourne', (req, res) => {
     counts.push(geelong.length
       ? `${geelong.length} within about ${VINNIES_AREAS[1].radiusKm} km of Geelong`
       : 'none near Geelong yet');
+    const nearestText = nearestByArea.map((area) =>
+      ` The nearest to ${area.label} in our list is ${area.store.name}` +
+      `${area.address ? ` at ${area.address}` : ''}, about ${area.store.distance_text} away.`
+    ).join('');
     faq.push({
-      question: 'How many Vinnies op shops are listed near Melbourne and Geelong?',
-      answer: `Our directory lists ${counts.join(' and ')}.` +
-        (nearest
-          ? ` The closest to Melbourne CBD is ${nearest.name} at ${listingAddress(nearest)}, ` +
-            `about ${nearest.distance_text} away.`
-          : '') +
-        ' Some listings have no street address in the open data, but each one has its own page ' +
-        'and a map pin.',
+      question: 'Which Vinnies is nearest to me?',
+      answer: `Our directory lists ${counts.join(' and ')}.${nearestText}` +
+        ' For the closest shop to your own location, share it on the Near me page and the whole ' +
+        'directory is sorted by distance from you. Some listings have no street address in the ' +
+        'open data, but each one has its own page and a map pin.',
+    });
+
+    faq.push({
+      question: 'Is Vinnies open now?',
+      answer: `Opening hours are shown for ${withHours} of the ${stores.length} listings on ` +
+        `this page and phone numbers for ${withPhone}, straight from the open data. Hours can ` +
+        'change and this page cannot check live opening times, so please check with the store ' +
+        'before you go.',
     });
 
     faq.push({
@@ -441,21 +461,14 @@ router.get('/vinnies-melbourne', (req, res) => {
         'online shopping, donations or opening hours, use the store\'s own website or contact ' +
         'it directly.',
     });
-
-    faq.push({
-      question: 'Do the Vinnies listings show opening hours and phone numbers?',
-      answer: `Opening hours are shown for ${withHours} of the ${stores.length} listings on ` +
-        `this page and phone numbers for ${withPhone}. Where a detail is missing, the open data ` +
-        'did not have it. Hours can change, so please check with the store before you go.',
-    });
   }
 
   res.render('vinnies-melbourne', {
     meta: {
-      title: `Vinnies Near Me: Melbourne & Geelong Op Shops - ${config.SITE_NAME}`,
+      title: `St Vinnies Near Me: Melbourne & Geelong Op Shops - ${config.SITE_NAME}`,
       description:
-        'Find Vinnies op shops near you in Melbourne and Geelong: addresses, opening hours, ' +
-        'phone numbers and a map for each store. Check details before you visit.',
+        'Looking for St Vinnies near me? See Vinnies op shops in Melbourne and Geelong with ' +
+        'addresses, opening hours, phone numbers and a map. Check before you visit.',
       robots: stores.length ? 'index,follow' : 'noindex,follow',
       og: null,
     },
@@ -463,12 +476,12 @@ router.get('/vinnies-melbourne', (req, res) => {
       sd.breadcrumb([
         { name: 'Home', url: `${config.SITE_ORIGIN}/` },
         { name: 'I want to help', url: `${config.SITE_ORIGIN}/help` },
-        { name: 'Vinnies near me', url: pageUrl },
+        { name: 'St Vinnies near me', url: pageUrl },
       ]),
       sd.webPage({
-        name: 'Vinnies near me: op shops in Melbourne and Geelong',
-        description: 'Vinnies op shops near Melbourne and Geelong with addresses, opening ' +
-          'hours, phone numbers and a map.',
+        name: 'St Vinnies near me: op shops in Melbourne and Geelong',
+        description: 'St Vinnies (Vinnies) op shops near Melbourne and Geelong with addresses, ' +
+          'opening hours, phone numbers and a map.',
         url: pageUrl,
         origin: config.SITE_ORIGIN,
       }),
@@ -482,6 +495,7 @@ router.get('/vinnies-melbourne', (req, res) => {
     center: config.DEFAULT_CENTER,
     areas,
     stores,
+    nearestByArea,
     faq,
     typeLabel,
     useMap: true,

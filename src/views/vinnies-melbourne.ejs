@@ -5,17 +5,36 @@
     <a href="/help">I want to help</a> &rsaquo; <a href="/help?type=op_shop">Op shop</a>
   </p>
 
-  <h1>Vinnies near me: op shops in Melbourne and Geelong</h1>
+  <h1>St Vinnies near me: op shops in Melbourne and Geelong</h1>
 
   <p class="lede">
-    Looking for Vinnies near me? Vinnies is the everyday name for St Vincent de Paul Society
-    shops in Australia, and this page gathers the Vinnies op shops in our free directory around
-    Melbourne and Geelong, nearest first in each area. Each card shows the street address, opening
-    hours and phone number when the listing has them, and links to its own page with the map,
-    source and credit. Want the closest shop to you? Open Near me to sort listings by your
-    location, or type your suburb or postcode. Details can change, so please check with the store
-    before you visit.
+    Looking for St Vinnies near me? St Vinnies is the everyday name for St Vincent de Paul
+    Society shops in Australia, and this page gathers the Vinnies op shops in our free directory
+    around Melbourne and Geelong, nearest first in each area. Each card shows the street address,
+    opening hours and phone number when the listing has them, and links to its own page with the
+    map, source and credit. Want the closest shop to where you are now? Open Near me to sort
+    listings by your location, or type your suburb or postcode. Details can change, so please
+    check with the store before you visit.
   </p>
+
+  <% if (nearestByArea.length) { %>
+    <div class="callout callout-good">
+      <p><strong>The nearest Vinnies in our list</strong></p>
+      <ul>
+        <% nearestByArea.forEach(function (area) { %>
+          <li>
+            Nearest to <%= area.label %>:
+            <a href="/place/<%= area.store.slug %>"><%= area.store.name %></a><% if (area.address) { %>, <%= area.address %><% } %>
+            - about <%= area.store.distance_text %> away.
+          </li>
+        <% }); %>
+      </ul>
+      <p class="muted">
+        Distances are from the area centre, not from your own location.
+        <a href="/near?q=Vinnies">Search Vinnies on Near me</a> to sort by where you are.
+      </p>
+    </div>
+  <% } %>
 
   <% if (stores.length) { %>
     <div id="map" class="map"

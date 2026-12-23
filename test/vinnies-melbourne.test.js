@@ -41,10 +41,18 @@ test('the Vinnies near me page lists Vinnies op shops near Melbourne and Geelong
 
   const res = await request(app).get('/vinnies-melbourne');
   assert.equal(res.status, 200);
-  assert.match(res.text, /<title>Vinnies Near Me: Melbourne &amp; Geelong Op Shops - KindnessNearMe<\/title>/);
+  assert.match(res.text, /<title>St Vinnies Near Me: Melbourne &amp; Geelong Op Shops - KindnessNearMe<\/title>/);
   assert.match(res.text, /<meta name="robots" content="index,follow">/);
   assert.match(res.text, /<link rel="canonical" href="https:\/\/kindnessnearme\.org\/vinnies-melbourne">/);
-  assert.match(res.text, /<h1>Vinnies near me: op shops in Melbourne and Geelong<\/h1>/);
+  assert.match(res.text, /<h1>St Vinnies near me: op shops in Melbourne and Geelong<\/h1>/);
+
+  // The nearest shop in each area is answered at the top of the page, with links.
+  assert.match(res.text, /Nearest to Melbourne CBD:/);
+  assert.match(res.text, /Nearest to Geelong:/);
+  assert.match(res.text, /href="\/place\/vinnies-cbd/);
+  assert.match(res.text, /href="\/place\/vinnies-geelong/);
+  assert.match(res.text, /Which Vinnies is nearest to me\?/);
+  assert.match(res.text, /Is Vinnies open now\?/);
 
   assert.match(res.text, /id="melbourne-heading"/);
   assert.match(res.text, /id="geelong-heading"/);
