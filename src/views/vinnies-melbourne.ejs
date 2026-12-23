@@ -5,16 +5,16 @@
     <a href="/help">I want to help</a> &rsaquo; <a href="/help?type=op_shop">Op shop</a>
   </p>
 
-  <h1>Vinnies stores in Melbourne</h1>
+  <h1>Vinnies near me: op shops in Melbourne and Geelong</h1>
 
   <p class="lede">
-    Looking for a Vinnies store in Melbourne? This page gathers the Vinnies op shops in our
-    directory that are within about <%= radiusKm %> km of Melbourne's CBD, nearest first, so you
-    can see what is close to you. <%= stores.length %> Vinnies op shops match right now. Each card
-    shows the street address, opening hours and phone number when the listing has them, and links
-    to its own page with the map, source and credit. Vinnies is the name commonly used for
-    St Vincent de Paul Society shops in Australia. Details can change, so please check with the
-    store before you visit.
+    Looking for Vinnies near me? Vinnies is the everyday name for St Vincent de Paul Society
+    shops in Australia, and this page gathers the Vinnies op shops in our free directory around
+    Melbourne and Geelong, nearest first in each area. Each card shows the street address, opening
+    hours and phone number when the listing has them, and links to its own page with the map,
+    source and credit. Want the closest shop to you? Open Near me to sort listings by your
+    location, or type your suburb or postcode. Details can change, so please check with the store
+    before you visit.
   </p>
 
   <% if (stores.length) { %>
@@ -22,21 +22,35 @@
          data-default-lat="<%= center.lat %>"
          data-default-lng="<%= center.lng %>"></div>
 
-    <h2 id="vinnies-list-heading">Vinnies op shops near Melbourne</h2>
-    <p class="muted">
-      Sorted by distance from Melbourne CBD. <%= stores.length %> place<%= stores.length === 1 ? '' : 's' %> shown.
-    </p>
-    <%- include('partials/place-list', { results: stores, origin: center, typeLabel: typeLabel }) %>
+    <% areas.forEach(function (area) { %>
+      <h2 id="<%= area.key %>-heading">Vinnies op shops near <%= area.label %></h2>
+      <p class="muted">
+        Sorted by distance from <%= area.center.label %>.
+        <%= area.stores.length %> place<%= area.stores.length === 1 ? '' : 's' %> shown.
+      </p>
+      <% if (area.stores.length) { %>
+        <%- include('partials/place-list', { results: area.stores, origin: area.center, typeLabel: typeLabel }) %>
+      <% } else { %>
+        <div class="empty">
+          <p>No Vinnies op shops near <%= area.label %> are listed yet.</p>
+          <p class="muted">
+            Try <a href="/near?q=<%= encodeURIComponent(area.center.label.split(',')[0]) %>">Near me</a>
+            to search the whole directory, or add a real shop you know.
+          </p>
+          <p><a class="btn btn-primary" href="/add">Add a place or group</a></p>
+        </div>
+      <% } %>
+    <% }); %>
   <% } else { %>
     <div class="empty">
-      <p>No Vinnies stores are listed near Melbourne yet.</p>
+      <p>No Vinnies stores are listed near Melbourne or Geelong yet.</p>
       <p class="muted">If you know a real Vinnies shop, please add it and a moderator will check it.</p>
       <p><a class="btn btn-primary" href="/add">Add a place or group</a></p>
     </div>
   <% } %>
 
   <% if (faq.length) { %>
-    <h2>Vinnies stores in Melbourne: common questions</h2>
+    <h2>Vinnies near me: common questions</h2>
     <div class="faq">
       <% faq.forEach(function (item) { %>
         <details>
@@ -50,9 +64,9 @@
   <h2>Keep looking</h2>
   <p>
     Browse every <a href="/help?type=op_shop">op shop</a> in the directory, or see
-    <a href="/help">all categories of places and groups</a>. To find something closer to you,
-    open <a href="/near">Near me</a> and share your location or type a suburb or postcode.
-    If a Vinnies shop is missing, <a href="/add">add a place or group</a>.
+    <a href="/help">all categories of places and groups</a>. To find a Vinnies or another op shop
+    closer to you, open <a href="/near?q=Vinnies">Near me and search Vinnies</a>, or share your
+    location there. If a Vinnies shop is missing, <a href="/add">add a place or group</a>.
   </p>
 </section>
 

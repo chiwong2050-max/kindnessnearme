@@ -6,7 +6,7 @@ const request = require('supertest');
 
 const { makeApp, insertListing } = require('./helpers');
 
-test('the Vinnies Melbourne page lists only Vinnies op shops near Melbourne', async (t) => {
+test('the Vinnies near me page lists Vinnies op shops near Melbourne and Geelong', async (t) => {
   const { app, db, close } = makeApp();
   t.after(close);
 
@@ -18,10 +18,15 @@ test('the Vinnies Melbourne page lists only Vinnies op shops near Melbourne', as
     slug: 'vinnies-brunswick', name: 'Vinnies Brunswick', type: 'op_shop',
     address: '2 Test Road', suburb: 'Brunswick', lat: -37.767, lng: 144.96,
   });
-  // Same name and type, but about 65 km away, so not Melbourne.
+  // Same name and type, about 65 km away: in the Geelong group, not Melbourne.
   insertListing(db, {
     slug: 'vinnies-geelong', name: 'Vinnies Geelong', type: 'op_shop',
     address: '3 Far Road', suburb: 'Geelong', lat: -38.1499, lng: 144.3617,
+  });
+  // A Vinnies op shop listed under its full society name is included too.
+  insertListing(db, {
+    slug: 'vinnies-full-name', name: 'St Vincent de Paul Society Op Shop', type: 'op_shop',
+    address: '6 Long Road', suburb: 'Carlton', lat: -37.8, lng: 144.97,
   });
   // A real Vinnies service, but not an op shop.
   insertListing(db, {
@@ -36,14 +41,17 @@ test('the Vinnies Melbourne page lists only Vinnies op shops near Melbourne', as
 
   const res = await request(app).get('/vinnies-melbourne');
   assert.equal(res.status, 200);
-  assert.match(res.text, /<title>Vinnies Stores in Melbourne: Op Shop List - KindnessNearMe<\/title>/);
+  assert.match(res.text, /<title>Vinnies Near Me: Melbourne &amp; Geelong Op Shops - KindnessNearMe<\/title>/);
   assert.match(res.text, /<meta name="robots" content="index,follow">/);
   assert.match(res.text, /<link rel="canonical" href="https:\/\/kindnessnearme\.org\/vinnies-melbourne">/);
-  assert.match(res.text, /<h1>Vinnies stores in Melbourne<\/h1>/);
+  assert.match(res.text, /<h1>Vinnies near me: op shops in Melbourne and Geelong<\/h1>/);
 
+  assert.match(res.text, /id="melbourne-heading"/);
+  assert.match(res.text, /id="geelong-heading"/);
   assert.match(res.text, /href="\/place\/vinnies-cbd/);
   assert.match(res.text, /href="\/place\/vinnies-brunswick/);
-  assert.doesNotMatch(res.text, /vinnies-geelong/);
+  assert.match(res.text, /href="\/place\/vinnies-full-name/);
+  assert.match(res.text, /href="\/place\/vinnies-geelong/);
   assert.doesNotMatch(res.text, /vinnies-doveton/);
   assert.doesNotMatch(res.text, /other-op-shop/);
 
