@@ -5,25 +5,25 @@
     <a href="/help">I want to help</a> &rsaquo; <a href="/help?type=op_shop">Op shop</a>
   </p>
 
-  <h1>Vinnies shops in Victoria: St Vinnies op shops near me</h1>
+  <h1>Vinnies store locations in Victoria: St Vinnies op shops near me</h1>
 
   <p class="lede">
-    Looking for Vinnies shops in Victoria? St Vinnies is the everyday name for St Vincent de Paul
-    Society shops in Australia, and this page gathers the Vinnies op shops in our free directory
-    across the state. Shops within about 50 km of Melbourne's CBD and 40 km of Geelong come first,
-    nearest first in each area, and the remaining Vinnies listings follow, sorted by town. Each card shows
-    the street address, opening hours and phone number when the listing has them, and links to
-    its own page with the map, source and credit. Want the closest shop to where you are now?
-    Open Near me to sort listings by your location, or type your suburb or postcode. Details can
-    change, so please check with the store before you visit.
+    Looking for Vinnies stores locations in Victoria? St Vinnies is the everyday name for St Vincent
+    de Paul Society shops in Australia, and this page lists the Vinnies op shops in our free
+    directory across the state. Shops within about 50 km of Melbourne's CBD and 40 km of Geelong
+    come first, nearest first in each area, and the remaining Vinnies listings follow, sorted by
+    town. Each card shows the street address, opening hours and phone number when the listing has
+    them, and links to its own page with the map, source and credit. Want the closest shop to where
+    you are now? Open Near me to sort listings by your location, or type your suburb or postcode.
+    Details can change, so please check with the store before you visit.
   </p>
 
   <% if (stores.length) { %>
     <p class="muted">
-      Jump to
-      <a href="#melbourne-heading">Melbourne</a>,
-      <a href="#geelong-heading">Geelong</a> or
-      <a href="#victoria-heading">more of Victoria</a>.
+      Locations at a glance:
+      <a href="#melbourne-heading">Melbourne (<%= melbourne.length %>)</a>,
+      <a href="#geelong-heading">Geelong (<%= geelong.length %>)</a>,
+      <a href="#victoria-heading">more of Victoria (<%= elsewhere.length %>)</a>.
     </p>
   <% } %>
 
@@ -44,6 +44,21 @@
         <a href="/near?q=Vinnies">Search Vinnies on Near me</a> to sort by where you are.
       </p>
     </div>
+  <% } %>
+
+  <% if (essendonNorth.length) { %>
+    <h2 id="essendon-north-heading">Vinnies op shops near Essendon North</h2>
+    <p class="muted">
+      The <%= essendonNorth.length %> Vinnies op shops within about <%= essendonNorthRadiusKm %> km
+      of Essendon North's centre, nearest first. Most imported listings have no suburb in the open
+      data, so these are worked out from map coordinates, and distances are straight-line from the
+      suburb centre, not your exact address.
+    </p>
+    <%- include('partials/place-list', { results: essendonNorth, origin: essendonNorthCenter, typeLabel: typeLabel }) %>
+    <p class="muted">
+      <a href="/near?lat=<%= essendonNorthCenter.lat %>&amp;lng=<%= essendonNorthCenter.lng %>">Search every nearby place from Essendon North</a>
+      to sort the whole directory by distance, or type your own suburb or postcode on Near me.
+    </p>
   <% } %>
 
   <% if (stores.length) { %>
@@ -92,7 +107,7 @@
   <% } %>
 
   <% if (faq.length) { %>
-    <h2>Vinnies shops in Victoria: common questions</h2>
+    <h2>Vinnies store locations in Victoria: common questions</h2>
     <div class="faq">
       <% faq.forEach(function (item) { %>
         <details>

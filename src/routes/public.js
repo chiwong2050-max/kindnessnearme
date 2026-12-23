@@ -359,6 +359,18 @@ const VINNIES_AREAS = [
 ];
 
 /**
+ * Essendon North, using the suburb centre from OpenStreetMap. Imported Vinnies
+ * rows usually have coordinates but no suburb, so for a suburb search like
+ * "vinnies essendon north" the closest shops are worked out by distance from
+ * here instead of a stored suburb name.
+ */
+const ESSENDON_NORTH = {
+  label: 'Essendon North',
+  center: { lat: -37.7385, lng: 144.9012, label: 'Essendon North, Victoria' },
+  radiusKm: 8,
+};
+
+/**
  * Every published Vinnies op shop in Victoria. Most imported rows have
  * coordinates but no suburb, so distance from a city centre decides which
  * area a shop belongs to.
@@ -422,19 +434,45 @@ router.get('/vinnies-melbourne', (req, res) => {
     .filter(Boolean);
   const withHours = stores.filter((store) => (store.opening_hours || '').trim()).length;
   const withPhone = stores.filter((store) => (store.phone || '').trim()).length;
+
+  // Vinnies nearest to Essendon North, for the "vinnies essendon north" search.
+  // Shown only when at least 3 real shops are within reach, so the page never
+  // answers a suburb query with a thin or padded list.
+  const essendonNorthAll = sortByDistance(all, ESSENDON_NORTH.center.lat, ESSENDON_NORTH.center.lng)
+    .filter((row) => row.distance_km !== null && row.distance_km <= ESSENDON_NORTH.radiusKm);
+  const essendonNorth = essendonNorthAll.length >= 3 ? essendonNorthAll : [];
+
+  // Town names as they appear in the listings, for the "locations" answer.
+  // Many imported rows have no suburb, so this only names towns we really know.
+  const townCounts = new Map();
+  for (const store of stores) {
+    const town = (store.suburb || '').trim();
+    if (!town) continue;
+    townCounts.set(town, (townCounts.get(town) || 0) + 1);
+  }
+  const towns = [...townCounts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name, count]) => ({ name, count }));
+
   const pageUrl = `${config.SITE_ORIGIN}/vinnies-melbourne`;
 
   // Every answer below is built from the rows on this page: no counts, hours,
   // addresses or phone numbers are invented.
   const faq = [];
   if (stores.length) {
+    const townNames = towns.map((town) => town.name);
+    const townList = townNames.length > 8
+      ? `${townNames.slice(0, 8).join(', ')} and more`
+      : townNames.join(', ');
     faq.push({
-      question: 'How do I find Vinnies shops in Victoria?',
-      answer: 'Open the Near me page and share your location, or type your suburb or postcode. ' +
-        'This page groups the Vinnies op shops in our directory by area: Melbourne first, then ' +
-        'Geelong and North Geelong, sorted by distance from each city centre, and then the ' +
-        'remaining Victorian listings by town. You can also search Vinnies by name on Near me ' +
-        'to find other services, such as food relief.',
+      question: 'Where are Vinnies stores located in Victoria?',
+      answer: (townList
+        ? `The Vinnies op shop listings in our Victorian directory include ${townList}. `
+        : '') +
+        `They are grouped on this page by distance from Melbourne's CBD and from Geelong, ` +
+        'then by town for the rest of the state, and each card links to its own page with a ' +
+        'map pin, source and credit. Open the Near me page and share your location, or type ' +
+        'your suburb or postcode, to sort every Vinnies listing by distance from you.',
     });
 
     const counts = [
@@ -472,14 +510,29 @@ router.get('/vinnies-melbourne', (req, res) => {
         'online shopping, donations or opening hours, use the store\'s own website or contact ' +
         'it directly.',
     });
+
+    if (essendonNorth.length) {
+      const nearest = essendonNorth[0];
+      const nearestAddress = listingAddress(nearest);
+      faq.push({
+        question: 'Is there a Vinnies op shop near Essendon North?',
+        answer: `Our directory lists ${essendonNorth.length} Vinnies op shops within about ` +
+          `${ESSENDON_NORTH.radiusKm} km of Essendon North's centre. The closest is ${nearest.name}` +
+          `${nearestAddress ? ` at ${nearestAddress}` : ''}, about ${nearest.distance_text} away ` +
+          'in a straight line. Distances are measured from the suburb centre, not your exact ' +
+          'address, and hours can change, so please check with the store before you go.',
+      });
+    }
   }
 
   res.render('vinnies-melbourne', {
     meta: {
-      title: `Vinnies Shops Victoria: St Vinnies Near Me - ${config.SITE_NAME}`,
-      description:
-        'Looking for Vinnies shops in Victoria? See St Vinnies op shops near you in Melbourne, ' +
-        'Geelong and regional Victoria, with addresses, opening hours and a map.',
+      title: `Vinnies Stores Locations: Op Shops in Victoria - ${config.SITE_NAME}`,
+      description: essendonNorth.length
+        ? 'Looking for Vinnies stores locations? See St Vinnies op shops near Essendon North, ' +
+          'Melbourne and Geelong, with addresses, opening hours and a map.'
+        : 'Looking for Vinnies stores locations? See St Vinnies op shops in Melbourne, Geelong ' +
+          'and across Victoria, with addresses, opening hours, phone numbers and a map.',
       robots: stores.length ? 'index,follow' : 'noindex,follow',
       og: null,
     },
@@ -487,16 +540,16 @@ router.get('/vinnies-melbourne', (req, res) => {
       sd.breadcrumb([
         { name: 'Home', url: `${config.SITE_ORIGIN}/` },
         { name: 'I want to help', url: `${config.SITE_ORIGIN}/help` },
-        { name: 'Vinnies shops in Victoria', url: pageUrl },
+        { name: 'Vinnies store locations in Victoria', url: pageUrl },
       ]),
       sd.webPage({
-        name: 'Vinnies shops in Victoria: St Vinnies op shops near me',
-        description: 'Vinnies shops in Victoria with addresses, opening hours, phone numbers and a map.',
+        name: 'Vinnies store locations in Victoria: St Vinnies op shops near me',
+        description: 'Vinnies store locations in Victoria with addresses, opening hours, phone numbers and a map.',
         url: pageUrl,
         origin: config.SITE_ORIGIN,
       }),
       sd.itemList({
-        name: 'Vinnies op shops in Victoria',
+        name: 'Vinnies op shop locations in Victoria',
         origin: config.SITE_ORIGIN,
         items: stores,
       }),
@@ -504,9 +557,14 @@ router.get('/vinnies-melbourne', (req, res) => {
     ],
     center: config.DEFAULT_CENTER,
     areas,
+    melbourne,
+    geelong,
     elsewhere,
     stores,
     nearestByArea,
+    essendonNorth,
+    essendonNorthCenter: ESSENDON_NORTH.center,
+    essendonNorthRadiusKm: ESSENDON_NORTH.radiusKm,
     faq,
     typeLabel,
     useMap: true,
