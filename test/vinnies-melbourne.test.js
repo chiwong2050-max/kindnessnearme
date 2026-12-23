@@ -56,24 +56,29 @@ test('the Vinnies near me page lists Vinnies op shops across Victoria', async (t
 
   const res = await request(app).get('/vinnies-melbourne');
   assert.equal(res.status, 200);
-  assert.match(res.text, /<title>Vinnies Op Shop Near Me: Stores Across Victoria - KindnessNearMe<\/title>/);
+  assert.match(res.text, /<title>St Vinnies Locations: Vinnies Op Shop Near Me - KindnessNearMe<\/title>/);
   assert.match(res.text, /<meta name="robots" content="index,follow">/);
-  assert.match(res.text, /<meta name="description" content="[^"]*Vinnies op shop near me[^"]*">/);
+  assert.match(res.text, /<meta name="description" content="[^"]*St Vinnies locations[^"]*">/);
   assert.match(res.text, /<link rel="canonical" href="https:\/\/kindnessnearme\.org\/vinnies-melbourne">/);
-  assert.match(res.text, /<h1>Vinnies op shop near me: St Vinnies stores in Victoria<\/h1>/);
+  assert.match(res.text, /<h1>St Vinnies locations: Vinnies op shops across Victoria<\/h1>/);
 
   // The "locations" summary uses real counts for each group on the page.
-  assert.match(res.text, /Locations at a glance:/);
+  assert.match(res.text, /St Vinnies locations at a glance:/);
   assert.match(res.text, /Melbourne \(3\)/);
   assert.match(res.text, /Geelong \(1\)/);
   assert.match(res.text, /more of Victoria \(2\)/);
+
+  // Towns named in the listings link to a search from there.
+  assert.match(res.text, /St Vinnies locations by town/);
+  assert.match(res.text, /href="\/near\?q=Ballarat">Ballarat \(1\)</);
+  assert.match(res.text, /href="\/near\?q=Brunswick">Brunswick \(1\)</);
 
   // The nearest shop in each area is answered at the top of the page, with links.
   assert.match(res.text, /Nearest to Melbourne CBD:/);
   assert.match(res.text, /Nearest to Geelong:/);
   assert.match(res.text, /href="\/place\/vinnies-cbd/);
   assert.match(res.text, /href="\/place\/vinnies-geelong/);
-  assert.match(res.text, /Where are Vinnies stores located in Victoria\?/);
+  assert.match(res.text, /Where are St Vinnies locations in Victoria\?/);
   // Town names in the answer come from the listings, never from a fixed list.
   assert.match(res.text, /include Ballarat, Brunswick, Carlton, Geelong, Melbourne, Warrnambool/);
   assert.match(res.text, /How do I find a Vinnies op shop near me\?/);
