@@ -17,6 +17,14 @@
 
   <p class="muted"><%= total %> place<%= total === 1 ? '' : 's' %> shown.</p>
 
+  <% if (activeType === '' || activeType === 'op_shop') { %>
+    <p class="muted">
+      Looking for Vinnies op shops around Melbourne?
+      <a href="/vinnies-melbourne">See Vinnies stores in Melbourne</a>, with addresses, opening
+      hours and a map.
+    </p>
+  <% } %>
+
   <%- include('partials/place-list', { results: results, origin: null, typeLabel: typeLabel }) %>
 </section>
 

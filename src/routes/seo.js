@@ -100,7 +100,7 @@ router.get('/sitemap.xml', (req, res) => {
 
 /** Static, always-safe pages. */
 router.get('/sitemap-pages.xml', (req, res) => {
-  const pages = ['/', '/help', '/near', '/impact', '/add', '/about', '/faq', '/contact', '/terms', '/privacy'];
+  const pages = ['/', '/help', '/near', '/vinnies-melbourne', '/impact', '/add', '/about', '/faq', '/contact', '/terms', '/privacy'];
   res.type('application/xml').send(urlset(pages.map((path) => ({
     loc: `${config.SITE_ORIGIN}${path}`,
     changefreq: 'weekly',
