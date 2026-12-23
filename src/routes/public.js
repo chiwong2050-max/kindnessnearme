@@ -460,6 +460,15 @@ router.get('/vinnies-melbourne', (req, res) => {
   // addresses or phone numbers are invented.
   const faq = [];
   if (stores.length) {
+    faq.push({
+      question: 'How do I find a Vinnies op shop near me?',
+      answer: 'This page groups every Vinnies op shop in our Victorian directory by distance from ' +
+        'Melbourne\'s CBD and Geelong, then by town for the rest of the state, and each card links ' +
+        'to a place page with its map pin, source and credit. Open the Near me page and share your ' +
+        'location, or type your suburb or postcode, to sort the whole directory by distance from ' +
+        'you. Details can change, so please check with the store before you go.',
+    });
+
     const townNames = towns.map((town) => town.name);
     const townList = townNames.length > 8
       ? `${townNames.slice(0, 8).join(', ')} and more`
@@ -527,12 +536,12 @@ router.get('/vinnies-melbourne', (req, res) => {
 
   res.render('vinnies-melbourne', {
     meta: {
-      title: `Vinnies Stores Locations: Op Shops in Victoria - ${config.SITE_NAME}`,
+      title: `Vinnies Op Shop Near Me: Stores Across Victoria - ${config.SITE_NAME}`,
       description: essendonNorth.length
-        ? 'Looking for Vinnies stores locations? See St Vinnies op shops near Essendon North, ' +
+        ? 'Looking for a Vinnies op shop near me? See St Vinnies shops near Essendon North, ' +
           'Melbourne and Geelong, with addresses, opening hours and a map.'
-        : 'Looking for Vinnies stores locations? See St Vinnies op shops in Melbourne, Geelong ' +
-          'and across Victoria, with addresses, opening hours, phone numbers and a map.',
+        : 'Looking for a Vinnies op shop near me? Browse St Vinnies shops across Melbourne, ' +
+          'Geelong and Victoria with addresses, opening hours and a map.',
       robots: stores.length ? 'index,follow' : 'noindex,follow',
       og: null,
     },
@@ -543,8 +552,8 @@ router.get('/vinnies-melbourne', (req, res) => {
         { name: 'Vinnies store locations in Victoria', url: pageUrl },
       ]),
       sd.webPage({
-        name: 'Vinnies store locations in Victoria: St Vinnies op shops near me',
-        description: 'Vinnies store locations in Victoria with addresses, opening hours, phone numbers and a map.',
+        name: 'Vinnies op shop near me: St Vinnies stores in Victoria',
+        description: 'Vinnies op shop locations in Victoria with addresses, opening hours, phone numbers and a map.',
         url: pageUrl,
         origin: config.SITE_ORIGIN,
       }),

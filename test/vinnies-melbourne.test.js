@@ -56,10 +56,11 @@ test('the Vinnies near me page lists Vinnies op shops across Victoria', async (t
 
   const res = await request(app).get('/vinnies-melbourne');
   assert.equal(res.status, 200);
-  assert.match(res.text, /<title>Vinnies Stores Locations: Op Shops in Victoria - KindnessNearMe<\/title>/);
+  assert.match(res.text, /<title>Vinnies Op Shop Near Me: Stores Across Victoria - KindnessNearMe<\/title>/);
   assert.match(res.text, /<meta name="robots" content="index,follow">/);
+  assert.match(res.text, /<meta name="description" content="[^"]*Vinnies op shop near me[^"]*">/);
   assert.match(res.text, /<link rel="canonical" href="https:\/\/kindnessnearme\.org\/vinnies-melbourne">/);
-  assert.match(res.text, /<h1>Vinnies store locations in Victoria: St Vinnies op shops near me<\/h1>/);
+  assert.match(res.text, /<h1>Vinnies op shop near me: St Vinnies stores in Victoria<\/h1>/);
 
   // The "locations" summary uses real counts for each group on the page.
   assert.match(res.text, /Locations at a glance:/);
@@ -75,6 +76,7 @@ test('the Vinnies near me page lists Vinnies op shops across Victoria', async (t
   assert.match(res.text, /Where are Vinnies stores located in Victoria\?/);
   // Town names in the answer come from the listings, never from a fixed list.
   assert.match(res.text, /include Ballarat, Brunswick, Carlton, Geelong, Melbourne, Warrnambool/);
+  assert.match(res.text, /How do I find a Vinnies op shop near me\?/);
   assert.match(res.text, /How many Vinnies shops are in Victoria\?/);
   assert.match(res.text, /6 Vinnies op shops in Victoria: 3 within about 50 km/);
   assert.match(res.text, /Is Vinnies open now\?/);

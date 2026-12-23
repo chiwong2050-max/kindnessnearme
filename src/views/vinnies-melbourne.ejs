@@ -5,17 +5,16 @@
     <a href="/help">I want to help</a> &rsaquo; <a href="/help?type=op_shop">Op shop</a>
   </p>
 
-  <h1>Vinnies store locations in Victoria: St Vinnies op shops near me</h1>
+  <h1>Vinnies op shop near me: St Vinnies stores in Victoria</h1>
 
   <p class="lede">
-    Looking for Vinnies stores locations in Victoria? St Vinnies is the everyday name for St Vincent
-    de Paul Society shops in Australia, and this page lists the Vinnies op shops in our free
-    directory across the state. Shops within about 50 km of Melbourne's CBD and 40 km of Geelong
-    come first, nearest first in each area, and the remaining Vinnies listings follow, sorted by
-    town. Each card shows the street address, opening hours and phone number when the listing has
-    them, and links to its own page with the map, source and credit. Want the closest shop to where
-    you are now? Open Near me to sort listings by your location, or type your suburb or postcode.
-    Details can change, so please check with the store before you visit.
+    Looking for a Vinnies op shop near me? St Vinnies is the everyday name for St Vincent de Paul
+    Society shops in Australia, and this page lists our Vinnies op shops across Victoria. Shops
+    within about 50 km of Melbourne's CBD and 40 km of Geelong come first, nearest first, and the
+    rest follow sorted by town. Each card shows the address, opening hours and phone number when
+    the listing has them, and links to its own page with a map, source and credit. For the closest
+    shop to you, open Near me and share your location, or type your suburb or postcode. Details can
+    change, so check with the store first.
   </p>
 
   <% if (stores.length) { %>
@@ -44,6 +43,20 @@
         <a href="/near?q=Vinnies">Search Vinnies on Near me</a> to sort by where you are.
       </p>
     </div>
+  <% } %>
+
+  <% if (stores.length) { %>
+  <h2>Vinnies op shops and St Vinnies shops</h2>
+  <p class="muted">
+    Vinnies, St Vinnies and St Vincent de Paul Society shops all mean the same op shops in
+    Australia. In our directory they sit alongside other second-hand and charity shops, and every
+    Vinnies listing on this page links to its own place page with the address, map pin, source and
+    credit. Searching for a Vinnies op shop near me? Start with the
+    <a href="#melbourne-heading">Melbourne</a> and <a href="#geelong-heading">Geelong</a> groups
+    above, or open <a href="/near">Near me</a> and share your location to sort every shop by
+    distance from you. You can also <a href="/help?type=op_shop">browse all op shops</a> in the
+    directory.
+  </p>
   <% } %>
 
   <% if (essendonNorth.length) { %>
