@@ -240,7 +240,7 @@ router.get('/', (req, res) => {
       title: 'Kindness Near Me: Food Banks, Community Meals & Op Shops',
       description:
         'Find kindness near you: a free community directory of food banks, community meals, ' +
-        'op shops, neighbourhood houses and volunteer groups.',
+        'op shops and volunteer groups. Discover places where kindness happens nearby.',
       robots: 'index,follow',
       og: null,
     },
@@ -772,10 +772,11 @@ router.get('/impact', (req, res) => {
 router.get('/about', (req, res) => {
   res.render('about', {
     meta: {
-      title: `About ${config.SITE_NAME} - free directory of kind places near you`,
+      title: `About KindnessNearMe: kind people & places near you`,
       description:
-        'About KindnessNearMe: a free directory of food banks, community meals, op shops and ' +
-        'community groups near you, and how listings are checked.',
+        'About KindnessNearMe: a free directory where kind people find places, groups and situations ' +
+        'near them - including food banks, community meals, op shops, neighbourhood houses and ' +
+        'volunteer groups. Discover kind situations and add your own today.',
       robots: 'index,follow',
       og: null,
     },
@@ -812,6 +813,26 @@ router.get('/about', (req, res) => {
             'Use the Add a place or group form. No account is needed. Please add real places only, ' +
             'and please do not add anything you have not checked. Every new submission is saved as ' +
             'pending and checked by a moderator before it appears publicly.',
+        },
+        {
+          question: 'What are kind people near me?',
+          answer:
+            'Kind people are volunteers, community organizers and everyday folks who run the food banks, op shops, community meals and neighbourhood houses listed in our directory. Each listing shows real people behind the kind work, so you can find and support them in your area.',
+        },
+        {
+          question: 'What is a kind situation near me?',
+          answer:
+            'A kind situation is a real place or event where kindness happens - such as a community meal, a free op shop, a food bank distribution, or a neighbourhood gathering. These are non-social-network opportunities to give or receive help locally.',
+        },
+        {
+          question: 'What is kindhearted search near me?',
+          answer:
+            'A kindhearted search looks for places and groups where kindness is already happening. KindnessNearMe directories real listings - food banks, community meals, op shops and more - so you can find help or ways to give help without guessing.',
+        },
+        {
+          question: 'What is kindhearted today near me?',
+          answer:
+            'Kindhearted today refers to small, everyday acts of kindness you can do right now - such as donating to a local food bank, volunteering at a community meal, or simply sharing information about a nearby op shop where others can find help.',
         },
       ]),
     ],

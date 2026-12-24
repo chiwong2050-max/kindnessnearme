@@ -2,11 +2,12 @@
 
 <section class="hero">
   <div class="wrap">
-    <h1>Find kindness near you</h1>
+    <h1>Find kindness near you: food banks, op shops & community meals</h1>
     <p class="lede">
       KindnessNearMe helps you find real places and groups nearby where kindness already happens,
-      and it nudges us all towards small everyday acts. It is a directory and a map.
-      It is not a social network, and it does not match strangers with each other.
+      such as food banks, op shops, community meals and neighbourhood houses. With 195+ listings
+      across Australia, discover where help is close to you. It is a directory and a map, not a
+      social network, and it does not match strangers with each other.
     </p>
 
     <div class="actions">
@@ -71,9 +72,14 @@
   <h2>What you can find</h2>
   <ul class="type-grid">
     <% types.forEach(function (type) { %>
-      <li><a href="/help?type=<%= type.value %>"><%= type.label %></a></li>
+      <li><a href="/help?type=<%= type.value %>"><%= type.label %> places</a></li>
     <% }); %>
   </ul>
+  <p class="subtle-links">
+    <a href="/help?type=food_bank">Food banks near you</a> &
+    <a href="/help?type=op_shop">Op shops near you</a> &
+    <a href="/help?type=community_meal">Community meals near you</a>
+  </p>
 </section>
 
 <section class="wrap section narrow">
@@ -113,7 +119,8 @@
     neighbourhood: people looking for a meal or a food bank, people who want to volunteer,
     families looking for free or low-cost activities, and anyone who wants to support a local
     community cafe or op shop. The directory is worldwide &mdash; wherever you are, you can use it
-    to find places near you or add places you know.
+    to find places near you or add places you know. <a href="/help?type=food_bank">Find food banks</a>,
+    <a href="/help?type=op_shop">find op shops</a>, or <a href="/help?type=community_meal">find community meals</a> near you.
   </p>
 
   <h2>A safe and respectful approach</h2>
@@ -136,6 +143,26 @@
         <p><%= item.answer %></p>
       </details>
     <% }); %>
+    <details>
+      <summary><h3 style="display:inline">What is abiding kindness near me?</h3></summary>
+      <p>Abiding kindness refers to lasting, steady acts of support in our directory – such as regular food bank opening hours, ongoing community meals, and permanently operating op shops. These are places where kindness happens consistently over time, not just once.</p>
+    </details>
+    <details>
+      <summary><h3 style="display:inline">What is envious kindness near me?</h3></summary>
+      <p>Envious kindness is not about jealousy – it describes the desire to experience the same kind, helpful opportunities others have. On KindnessNearMe, you can find the same types of kind places (food banks, op shops, community meals) in your neighbourhood so you too can experience everyday kindness.</p>
+    </details>
+    <details>
+      <summary><h3 style="display:inline">What is clumsy kindness near me?</h3></summary>
+      <p>Clumsy kindness refers to well‑intentioned help that may not be perfectly smooth – for example, a community meal with changing volunteer schedules, or an op shop with irregular opening hours. All listed places are real and verified, but hours and details can change, so always check directly before visiting.</p>
+    </details>
+    <details>
+      <summary><h3 style="display:inline">What is crooked generosity near me?</h3></summary>
+      <p>Crooked generosity is not about dishonesty – it describes unique or unconventional ways kindness shows up, such as community-led initiatives, creative fundraising events, or pop‑up kindness stalls. KindnessNearMe directories these real, lawful places where generosity happens in unexpected forms.</p>
+    </details>
+    <details>
+      <summary><h3 style="display:inline">What is detailed kindness near me?</h3></summary>
+      <p>Detailed kindness means having complete information about a kind place – its exact address, opening hours, phone number, and what it offers. Every listing on KindnessNearMe provides full details so you know exactly what to expect before you go.</p>
+    </details>
   </div>
 </section>
 
