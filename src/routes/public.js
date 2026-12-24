@@ -606,9 +606,17 @@ router.get('/place/:slug', (req, res, next) => {
     ? null
     : pieCards.getCard(req.path, `${listing.name} - illustrated header image`);
 
+  // Keep title under 65 chars: name + " - " + SITE_NAME
+  const maxTitleLength = 65;
+  const sitePart = ` - ${config.SITE_NAME}`;
+  let nameDisplay = listing.name;
+  if (listing.name.length + sitePart.length > maxTitleLength) {
+    const available = maxTitleLength - sitePart.length - 1; // -1 for "…"
+    nameDisplay = listing.name.slice(0, available).trimEnd().replace(/\s+\S*$/, '') + '…';
+  }
   res.render('place', {
     meta: {
-      title: `${listing.name} - ${config.SITE_NAME}`,
+      title: `${nameDisplay}${sitePart}`,
       description: placeDescription,
       robots: enriched ? 'index,follow' : 'noindex,follow',
       og: {
