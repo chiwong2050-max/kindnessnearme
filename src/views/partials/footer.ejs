@@ -19,13 +19,16 @@
         <a href="/near">Near me</a>
         <a href="/cards/">Cards</a>
       </nav>
-      <nav class="footer-apps" aria-label="Related apps">
-        <span class="footer-apps-label">Related Apps</span>
-        <a href="https://localeventfinder.community" target="_blank" rel="noopener noreferrer">EventBeacon</a>
-        <a href="https://neighborlocal.community" target="_blank" rel="noopener noreferrer">LocalHive</a>
-        <a href="https://listnear.app" target="_blank" rel="noopener noreferrer">ListNear</a>
-        <a href="https://dealpass.app" target="_blank" rel="noopener noreferrer">DealPass</a>
+      <% if (locals.sisterApps && sisterApps.length) { %>
+      <nav class="footer-apps" aria-label="More helpful apps from us">
+        <span class="footer-apps-label">More helpful apps from us</span>
+        <% sisterApps.forEach(function (app) { %>
+        <a href="<%= app.url %>" target="_blank" rel="noopener noreferrer">
+          <span class="app-name"><%= app.name %></span><% if (app.blurb) { %><span class="app-blurb"><%= app.blurb %></span><% } %>
+        </a>
+        <% }); %>
       </nav>
+      <% } %>
       <p class="footer-support">
         <a class="support-link" href="<%= site.supportUrl %>" target="_blank" rel="noopener noreferrer">&#9749; Support us</a>
       </p>

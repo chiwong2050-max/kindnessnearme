@@ -5,6 +5,8 @@ process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-session-secret'
 process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password';
 process.env.SITE_ORIGIN = process.env.SITE_ORIGIN || 'https://kindnessnearme.org';
 process.env.KINDNESS_TAPS_PER_DAY = process.env.KINDNESS_TAPS_PER_DAY || '5';
+// Keep the suite off the network: the footer falls back to the hardcoded links.
+process.env.NETWORK_FEED_URL = process.env.NETWORK_FEED_URL || 'off';
 
 const { createApp } = require('../src/app');
 const { openDatabase } = require('../src/db');

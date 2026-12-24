@@ -10,6 +10,7 @@ const { seedSamples } = require('./lib/seed');
 const { cookieMiddleware } = require('./lib/cookies');
 const { sessionMiddleware } = require('./lib/session');
 const { createRateLimiter } = require('./lib/rateLimit');
+const networkFeed = require('./lib/networkFeed');
 
 const publicRoutes = require('./routes/public');
 const apiRoutes = require('./routes/api');
@@ -36,6 +37,12 @@ function createApp(options = {}) {
     report: createRateLimiter({ windowMs: 60 * 60 * 1000, max: 12 }),
     adminLogin: createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 }),
   };
+
+  /** The host this site serves as (aliases like kindnessnearme.com redirect here). */
+  const selfHost = networkFeed.hostFromOrigin(config.SITE_ORIGIN);
+
+  // Warm the sister-app feed cache at boot so the first page render has it.
+  networkFeed.getSisterApps(selfHost).catch(() => {});
 
   app.locals.db = db;
   app.locals.config = config;
@@ -66,7 +73,7 @@ function createApp(options = {}) {
   app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
 
   /* ---- 3. View locals shared by every page ---- */
-  app.use((req, res, next) => {
+  app.use(async (req, res, next) => {
     res.locals.site = {
       name: config.SITE_NAME,
       origin: config.SITE_ORIGIN,
@@ -83,6 +90,13 @@ function createApp(options = {}) {
     // Every page gets a BreadcrumbList; routes may replace this with a richer set.
     res.locals.structuredData = [structuredData.breadcrumbsForPath(req.path, config.SITE_ORIGIN)];
     res.locals.flash = null;
+    // Sister-app strip: the daily funnel feed, loaded server-side with the
+    // previous hardcoded links as a fallback, so the footer always renders.
+    try {
+      res.locals.sisterApps = await networkFeed.getSisterApps(selfHost);
+    } catch {
+      res.locals.sisterApps = networkFeed.FALLBACK_APPS;
+    }
     next();
   });
 

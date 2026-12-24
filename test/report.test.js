@@ -117,16 +117,16 @@ test('reports are rate limited per address', async (t) => {
   assert.ok(sawLimit, 'expected the report endpoint to rate limit after a burst');
 });
 
-test('the footer links to the related apps and the cards gallery', async (t) => {
+test('the footer links to the more helpful apps and the cards gallery', async (t) => {
   const { app, close } = makeApp();
   t.after(close);
 
   const res = await request(app).get('/');
   assert.equal(res.status, 200);
-  assert.match(res.text, /Related Apps/);
-  assert.match(res.text, /href="https:\/\/localeventfinder\.community"/);
-  assert.match(res.text, /href="https:\/\/neighborlocal\.community"/);
-  assert.match(res.text, /href="https:\/\/listnear\.app"/);
-  assert.match(res.text, /href="https:\/\/dealpass\.app"/);
+  assert.match(res.text, /More helpful apps from us/);
+  assert.match(res.text, /href="https:\/\/localeventfinder\.community\/\?utm_source=kindnessnearme\.org"/);
+  assert.match(res.text, /href="https:\/\/neighborlocal\.community\/\?utm_source=kindnessnearme\.org"/);
+  assert.match(res.text, /href="https:\/\/listnear\.app\/\?utm_source=kindnessnearme\.org"/);
+  assert.match(res.text, /href="https:\/\/dealpass\.app\/\?utm_source=kindnessnearme\.org"/);
   assert.match(res.text, /href="\/cards\/"/);
 });
