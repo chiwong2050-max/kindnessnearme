@@ -260,7 +260,30 @@ router.get('/', (req, res) => {
   });
 });
 
-/* --------------------------- I want to help -------------------------- */
+
+
+const HELP_FAQ = [
+  {
+    question: 'What types of places can I find on KindnessNearMe?',
+    answer:
+      'KindnessNearMe lists food banks, community meals, op shops, community centres, neighbourhood houses, seniors programs, volunteer groups, charities and community cafes where kindness already happens. Use the filter chips below to browse by type.',
+  },
+  {
+    question: 'How do I find places near me?',
+    answer:
+      'Open the <a href="/near">Near me</a> page and share your location, or type a suburb or postcode into the search box. Results are sorted by distance, and each place has its own page with its address, opening hours and a map.',
+  },
+  {
+    question: 'Is it free to use?',
+    answer:
+      'Yes. KindnessNearMe is free to use. There is no account system and no payment, and you do not need to give your name to use the map or the kindness counter.',
+  },
+  {
+    question: 'How do I add a place or group?',
+    answer:
+      'Use the <a href="/add">Add a place or group</a> form. No account is needed. Please add real places only and any details you have checked. Every submission is saved as pending and checked by a moderator before it appears publicly.',
+  },
+]/* --------------------------- I want to help -------------------------- */
 router.get('/help', (req, res) => {
   const db = req.app.locals.db;
   const type = TYPES.some((t) => t.value === req.query.type) ? req.query.type : '';
@@ -274,11 +297,11 @@ router.get('/help', (req, res) => {
     meta: {
       title: type
         ? `${typeLabel(type)} near you - ${config.SITE_NAME}`
-        : `Food banks, soup vans & community help near you - ${config.SITE_NAME}`,
+        : `Urban choices: find kindness places near you - ${config.SITE_NAME}`,
       description: type
         ? `Browse ${typeLabel(type).toLowerCase()} places and groups in Australia, with addresses, opening hours, a map and ways to help near you.`
         : 'Find food banks, community meals, soup vans, op shops and community centres near ' +
-          'you. Addresses, opening hours and a map for places in Australia.',
+          'you. Free directory with map and filters.',
       robots: 'index,follow',
       og: null,
     },
